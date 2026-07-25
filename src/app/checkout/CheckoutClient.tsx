@@ -464,10 +464,7 @@ export default function CheckoutClient({ initialSlug, initialQty, wcBlack, wcWhi
       signal:  controller.signal,
       body: JSON.stringify({
         query: `{
-          ds:   product(id:"display-stand",        idType:SLUG){ databaseId name image{sourceUrl} ...on SimpleProduct{price} ...on VariableProduct{price} }
-          dds:  product(id:"double-display-stand",  idType:SLUG){ databaseId name image{sourceUrl} ...on SimpleProduct{price} ...on VariableProduct{price} }
-          wm:   product(id:"wall-mount",            idType:SLUG){ databaseId name image{sourceUrl} ...on SimpleProduct{price} ...on VariableProduct{price} }
-          cat:  products(first:30, where:{category:"accessories"}) {
+          cat:  products(first:100, where:{category:"accessories", status:"publish"}) {
             nodes { databaseId slug name image{sourceUrl} ...on SimpleProduct{price} ...on VariableProduct{price} }
           }
           bd:   product(id:"black-dragon",  idType:SLUG){ image{sourceUrl} }
@@ -484,23 +481,33 @@ export default function CheckoutClient({ initialSlug, initialQty, wcBlack, wcWhi
         setClientBlackImg(dt.bd?.image?.sourceUrl ?? null);
         setClientWhiteImg(dt.wd?.image?.sourceUrl ?? null);
 
-        function resolveAcc(direct: WPNode | null | undefined, fallback: AccItem): AccItem {
-          const match = direct ?? catNodes.find((n) => n.slug === fallback.slug);
-          if (!match) return fallback;
-          return {
-            databaseId: match.databaseId || fallback.databaseId,
-            slug:       fallback.slug,
-            name:       fallback.name,
-            price:      parseInt(formatPrice(match.price) ?? "0", 10) || 0,
-            image:      match.image?.sourceUrl ?? fallback.image,
-          };
-        }
+        // Every product WordPress reports in the "accessories" category is shown —
+        // no fixed slug list, so newly created products appear without a code change.
+        // Known accessories keep their historical display order; anything new is appended.
+        if (catNodes.length) {
+          const PRIORITY = INIT_ACCS.map((a) => a.slug);
+          const sorted = [...catNodes].sort((a, b) => {
+            const ai = PRIORITY.indexOf(a.slug);
+            const bi = PRIORITY.indexOf(b.slug);
+            if (ai === -1 && bi === -1) return 0;
+            if (ai === -1) return 1;
+            if (bi === -1) return -1;
+            return ai - bi;
+          });
 
-        setAccs([
-          resolveAcc(dt.ds,  INIT_ACCS[0]),
-          resolveAcc(dt.dds, INIT_ACCS[1]),
-          resolveAcc(dt.wm,  INIT_ACCS[2]),
-        ]);
+          setAccs(
+            sorted.map((n) => {
+              const fallback = INIT_ACCS.find((a) => a.slug === n.slug);
+              return {
+                databaseId: n.databaseId || fallback?.databaseId || 0,
+                slug:       n.slug,
+                name:       n.name || fallback?.name || n.slug,
+                price:      parseInt(formatPrice(n.price) ?? "0", 10) || fallback?.price || 0,
+                image:      n.image?.sourceUrl ?? fallback?.image ?? null,
+              };
+            }),
+          );
+        }
       })
       .catch(() => clearTimeout(timer));
 
