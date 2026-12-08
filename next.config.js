@@ -21,13 +21,18 @@ const nextConfig = {
   },
 
   async headers() {
+    // In dev, /_next/static chunk names are NOT content-hashed, so an immutable
+    // header makes browsers keep stale CSS/JS (and causes hydration mismatches).
+    const isProd = process.env.NODE_ENV === "production";
     return [
-      {
-        source: "/_next/static/(.*)",
-        headers: [
-          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
-        ],
-      },
+      ...(isProd
+        ? [
+            {
+              source: "/_next/static/(.*)",
+              headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+            },
+          ]
+        : []),
       {
         source: "/images/(.*)",
         headers: [

@@ -1,27 +1,23 @@
-import HomeCollection from "@/components/sections/HomeCollection";
-import HomeCraft from "@/components/sections/HomeCraft";
-import { getProductBySlug, formatPrice } from "@/lib/wordpress";
+import BloodMoonHero from "@/components/sections/BloodMoonHero";
+import TrustBar from "@/components/sections/TrustBar";
+import SeriesGrid from "@/components/sections/SeriesGrid";
+import FeaturedKatanas from "@/components/sections/FeaturedKatanas";
+import NakamaCrew from "@/components/sections/NakamaCrew";
+import { getProducts } from "@/lib/wordpress";
+import { isKatana, toKatanaCard } from "@/lib/katanas";
 
 export default async function Home() {
-  const [black, white] = await Promise.all([
-    getProductBySlug("black-dragon"),
-    getProductBySlug("white-dragon"),
-  ]);
-
-  const collectionImages = {
-    "black-dragon": black?.image?.sourceUrl ?? null,
-    "white-dragon": white?.image?.sourceUrl ?? null,
-  };
-
-  const collectionPrices = {
-    "black-dragon": formatPrice(black?.price) ?? null,
-    "white-dragon": formatPrice(white?.price) ?? null,
-  };
+  // Featured = katanas that belong to a series first, then the rest. Max 4.
+  const katanas = (await getProducts()).filter(isKatana).map(toKatanaCard);
+  const featured = [...katanas.filter((k) => k.seriesSlug), ...katanas.filter((k) => !k.seriesSlug)].slice(0, 4);
 
   return (
     <>
-      <HomeCollection images={collectionImages} prices={collectionPrices} showHero />
-      <HomeCraft />
+      <BloodMoonHero />
+      <TrustBar />
+      <SeriesGrid />
+      <FeaturedKatanas products={featured} />
+      <NakamaCrew />
     </>
   );
 }
