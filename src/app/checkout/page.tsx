@@ -1,39 +1,42 @@
-import { getProductBySlug } from "@/lib/wordpress";
-import CheckoutClient from "./CheckoutClient";
+import type { Metadata } from "next";
+import { getAccessoriesProducts, getProducts } from "@/lib/wordpress";
+import { isKatana, pricing } from "@/lib/katanas";
+import CheckoutClient, { type PrefillItem } from "./CheckoutClient";
 
-export default async function CheckoutPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ product?: string; qty?: string; black?: string; white?: string }>;
-}) {
-  const { product, qty, black, white } = await searchParams;
+export const metadata: Metadata = {
+  title: "Checkout — Nakama Store Morocco",
+  robots: { index: false },
+};
 
-  const initialSlug =
-    product === "white-dragon" ? "white-dragon"
-    : product === "black-dragon" ? "black-dragon"
-    : null;
+type Search = { product?: string; qty?: string; black?: string; white?: string };
 
-  const initialQty = Math.max(1, Math.min(20, parseInt(qty ?? "1", 10) || 1));
+const clamp = (v: string | undefined, min: number) => Math.max(min, Math.min(20, parseInt(v ?? "", 10) || 0));
 
-  const clampQty = (v: string | undefined) =>
-    v != null ? Math.max(0, Math.min(20, parseInt(v, 10) || 0)) : null;
+export default async function CheckoutPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const sp = await searchParams;
+  const [products, accessories] = await Promise.all([getProducts(), getAccessoriesProducts()]);
 
-  const initialBlackQty = clampQty(black);
-  const initialWhiteQty = clampQty(white);
+  // Current server prices, so the summary reflects price changes made in WooCommerce
+  const prices: Record<string, number> = {};
+  for (const p of products) {
+    const { price } = pricing(p);
+    if (price != null) prices[p.slug] = price;
+  }
 
-  const [wcBlack, wcWhite] = await Promise.all([
-    getProductBySlug("black-dragon"),
-    getProductBySlug("white-dragon"),
-  ]);
+  // Legacy deep links still used in ads / shared links:
+  //   /checkout?product=<slug>&qty=N   and   /checkout?black=N&white=N
+  const wanted: { slug: string; qty: number }[] = [];
+  if (sp.product) wanted.push({ slug: sp.product, qty: Math.max(1, clamp(sp.qty, 1)) });
+  if (sp.black) wanted.push({ slug: "black-dragon", qty: clamp(sp.black, 0) });
+  if (sp.white) wanted.push({ slug: "white-dragon", qty: clamp(sp.white, 0) });
 
-  return (
-    <CheckoutClient
-      initialSlug={initialSlug}
-      initialQty={initialQty}
-      initialBlackQty={initialBlackQty}
-      initialWhiteQty={initialWhiteQty}
-      wcBlack={wcBlack}
-      wcWhite={wcWhite}
-    />
-  );
+  const prefill: PrefillItem[] = wanted
+    .filter((w) => w.qty > 0)
+    .flatMap((w) => {
+      const p = products.find((x) => x.slug === w.slug && isKatana(x));
+      const price = p ? pricing(p).price : null;
+      return p && price != null ? [{ slug: p.slug, name: p.name, price, image: p.image?.sourceUrl ?? null, qty: w.qty }] : [];
+    });
+
+  return <CheckoutClient prices={prices} accessories={accessories} prefill={prefill} />;
 }

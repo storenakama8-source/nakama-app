@@ -1,180 +1,90 @@
-"use client";
-
-import { motion } from "framer-motion";
+/* eslint-disable @next/next/no-img-element -- pre-sized WebP art */
+import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
-import { useTheme } from "@/components/providers/ThemeProvider";
-import { PageShell } from "@/components/shared/PageShell";
-import { SectionHeader } from "@/components/shared/SectionHeader";
+import { ArrowRight, Heart, Sparkles, Users } from "lucide-react";
+import PageHero from "@/components/shared/PageHero";
+import BloodTitle from "@/components/shared/BloodTitle";
+import SeriesGrid from "@/components/sections/SeriesGrid";
+import NakamaCrew from "@/components/sections/NakamaCrew";
+import TrustBar from "@/components/sections/TrustBar";
 
-const PHILOSOPHY = [
+export const metadata: Metadata = {
+  title: "Our Story — Nakama Store Morocco",
+  description: "Nakama means comrade. We bring the legendary blades of anime to fans across Morocco.",
+};
+
+const VALUES = [
   {
-    ja: "デザイン",
-    en: "DESIGN",
-    body: "Each model carries a distinct visual identity — the White Dragon for clean elegance, the Black Dragon for bold presence. Every curve, detail, and finish is chosen to create a piece worth displaying.",
+    Icon: Users,
+    title: "Nakama first",
+    body: "In anime, nakama are the friends you'd fight for. Every customer is one of ours — we answer every message ourselves.",
   },
   {
-    ja: "細部",
-    en: "DETAIL",
-    body: "Lacquered finishes, precision-shaped guards, and wrapped handles give each katana a premium, collector-level appearance. The details are what make the difference.",
+    Icon: Sparkles,
+    title: "Collector-grade display",
+    body: "Each katana is chosen for its detail and presence on a wall, a desk or a gaming setup — built to be seen.",
   },
   {
-    ja: "雰囲気",
-    en: "ATMOSPHERE",
-    body: "A decorative katana transforms a space. Whether displayed on a wall, shelf, or stand, it brings a cinematic Japanese atmosphere into any room.",
+    Icon: Heart,
+    title: "Made for fans",
+    body: "One Piece, Demon Slayer, Naruto, Bleach: we're fans too, and we pick the blades we'd want on our own wall.",
   },
 ];
 
 export default function AboutPage() {
-  const { theme } = useTheme();
-  const isBlack = theme === "black-dragon";
-  const glassBg = isBlack ? "rgba(14,14,14,0.72)" : "rgba(248,243,233,0.72)";
-
   return (
-    <PageShell>
-      {/* Hero */}
-      <section
-        style={{
-          position: "relative",
-          minHeight: "55svh",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "clamp(3rem,8vw,7rem) clamp(1.5rem,5vw,4rem)",
-          overflow: "hidden",
-          textAlign: "center",
-        }}
-      >
-        {/* Subtle background */}
-        <div style={{
-          position: "absolute", inset: 0, zIndex: 0,
-          backgroundImage: `url(/images/hero/hero-${isBlack ? "black" : "white"}-desktop.png)`,
-          backgroundSize: "cover", backgroundPosition: "center",
-          opacity: 0.18,
-          transition: "opacity 0.6s ease",
-        }} />
-        <div style={{ position: "absolute", inset: 0, zIndex: 1, backgroundColor: "var(--bg)", opacity: 0.72 }} />
+    <>
+      <PageHero title="Our Story" kanji="仲間" subtitle="Nakama — the comrades who walk the same path." kicker="Nakama Store Morocco" />
 
-        <div style={{ position: "relative", zIndex: 2 }}>
-          <SectionHeader
-            ar="قصة المجموعة"
-            ja="物語"
-            en={"STORY OF\nDRAGON COLLECTION"}
-            size="lg"
-          />
-        </div>
-      </section>
-
-      {/* Story */}
-      <section style={{ padding: "clamp(3rem,6vw,5rem) clamp(1.5rem,5vw,4rem)", maxWidth: 780, margin: "0 auto" }}>
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8 }}
-          style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: "0.5rem" }}>
-            <div style={{ height: 1, flex: 1, backgroundColor: "var(--gold)", opacity: 0.22 }} />
-            <span style={{ color: "var(--gold)", fontSize: "0.5rem", opacity: 0.5 }}>◆</span>
-            <div style={{ height: 1, flex: 1, backgroundColor: "var(--gold)", opacity: 0.22 }} />
-          </div>
-
-          {[
-            "For centuries, in a world ruled by chaos and despair, the Black Dragon awakened. A force born from darkness… feared across every realm. A blade for Dark Souls, shadow warriors, and broken heroes who walk alone through destiny.",
-            "Then, one day… came the light. From the highest realms of purity, the White Dragon was forged. A symbol of honor, clarity, and divine discipline. Chosen by guardians… protectors of balance… warriors of destiny.",
-            "Two Dragons. Two Purposes. One World. This is not just a collection. This is a legacy of warriors.",
-          ].map((para, i) => (
-            <p key={i} style={{ color: "var(--text-muted)", fontSize: "clamp(0.9rem,1.5vw,1.05rem)", lineHeight: 1.75 }}>
-              {para}
-            </p>
-          ))}
-        </motion.div>
-      </section>
-
-      {/* Philosophy cards */}
-      <section style={{ padding: "0 clamp(1.5rem,5vw,4rem) clamp(3rem,6vw,5rem)" }}>
-        <div style={{ textAlign: "center", marginBottom: "clamp(2rem,4vw,3rem)" }}>
-          <p style={{ color: "var(--gold)", fontSize: "0.62rem", letterSpacing: "0.3em", textTransform: "uppercase", opacity: 0.75 }}>
-            OUR PHILOSOPHY
+      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 md:grid-cols-2 md:px-8 md:pb-24">
+        <div className="nk-card relative aspect-[4/3] overflow-hidden">
+          <img src="/images/redesign/land-lake.webp" alt="" loading="lazy" className="absolute inset-0 size-full object-cover opacity-80" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+          <p lang="ja" aria-hidden className="absolute bottom-5 left-6 font-[family-name:var(--font-brush-jp)] text-6xl text-[var(--blood)] [text-shadow:0_0_28px_rgba(215,20,31,0.6)]">
+            刀
           </p>
         </div>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-            gap: "clamp(1rem,2.5vw,1.8rem)",
-            maxWidth: 1000,
-            margin: "0 auto",
-          }}
-        >
-          {PHILOSOPHY.map(({ ja, en, body }, i) => (
-            <motion.div
-              key={en}
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-30px" }}
-              transition={{ duration: 0.65, ease: "easeOut", delay: i * 0.12 }}
-              style={{
-                background: glassBg,
-                backdropFilter: "blur(12px)",
-                WebkitBackdropFilter: "blur(12px)",
-                border: "1px solid rgba(185,154,91,0.2)",
-                borderRadius: 14,
-                padding: "clamp(1.5rem,3vw,2.2rem)",
-                transition: "border-color 0.3s ease, transform 0.3s ease",
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.borderColor = "rgba(185,154,91,0.55)";
-                (e.currentTarget as HTMLElement).style.transform = "translateY(-4px)";
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.borderColor = "rgba(185,154,91,0.2)";
-                (e.currentTarget as HTMLElement).style.transform = "";
-              }}
-            >
-              <p style={{ color: "var(--gold)", opacity: 0.68, fontSize: "0.82rem", letterSpacing: "0.3em", marginBottom: "0.5rem" }}>
-                {ja}
-              </p>
-              <h3 className="font-heading" style={{ fontSize: "clamp(1.4rem,2.5vw,1.8rem)", letterSpacing: "0.06em", color: "var(--text)", marginBottom: "1rem", lineHeight: 1 }}>
-                {en}
-              </h3>
-              <div style={{ width: 28, height: 1, backgroundColor: "var(--gold)", opacity: 0.35, marginBottom: "1rem" }} />
-              <p style={{ color: "var(--text-muted)", fontSize: "0.85rem", lineHeight: 1.7 }}>{body}</p>
-            </motion.div>
-          ))}
+        <div className="space-y-5 text-[#F4F1EA]/80 md:text-lg">
+          <p className="nk-kicker !text-[var(--blood)]">Where it started</p>
+          <h2 className="nk-display text-2xl md:text-4xl">From the screen to your wall</h2>
+          <p>
+            Nakama Store started with a simple feeling every anime fan knows: watching Zoro draw three swords, Tanjiro&apos;s
+            Nichirin blade catching the light, or Ichigo lifting Zangetsu — and wanting a piece of that legend at home.
+          </p>
+          <p>
+            So we went looking for blades worthy of those moments, and brought them to Morocco. Today we deliver
+            display katanas from the greatest series to fans in every city, for free, and you only pay when your
+            katana is in your hands.
+          </p>
+          <p className="nk-serif text-xl text-[#F4F1EA] md:text-2xl">&ldquo;Not just a store — a crew.&rdquo;</p>
         </div>
       </section>
 
-      {/* CTA */}
-      <section
-        style={{
-          textAlign: "center",
-          padding: "clamp(3rem,6vw,5rem) clamp(1.5rem,5vw,4rem)",
-          borderTop: "1px solid rgba(185,154,91,0.14)",
-        }}
-      >
-        <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
-          <p style={{ color: "var(--text-muted)", fontSize: "0.82rem", marginBottom: "1.5rem" }}>
-            Two dragons. One collection.
-          </p>
-          <Link
-            href="/catalogue"
-            className="inline-flex items-center gap-2 transition-all duration-300"
-            style={{
-              height: 52, padding: "0 32px", borderRadius: 8,
-              backgroundColor: "var(--gold)", color: "var(--bg)",
-              fontSize: "0.7rem", letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 500,
-            }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.filter = "brightness(1.1)"; }}
-            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.filter = ""; }}
-          >
-            EXPLORE THE COLLECTION <ChevronRight size={13} strokeWidth={1.5} />
-          </Link>
-        </motion.div>
+      <section className="mx-auto max-w-6xl px-5 pb-16 md:px-8 md:pb-24">
+        <BloodTitle title="What we stand for" variant="wings" />
+        <ul className="mt-10 grid gap-4 md:grid-cols-3">
+          {VALUES.map(({ Icon, title, body }) => (
+            <li key={title} className="nk-card p-6 text-center">
+              <span className="mx-auto grid size-14 place-items-center rounded-full border border-[var(--blood)]/50 bg-[var(--blood)]/10">
+                <Icon className="size-6 text-[var(--blood)]" strokeWidth={1.5} />
+              </span>
+              <h3 className="nk-display mt-4 text-lg">{title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-white/60">{body}</p>
+            </li>
+          ))}
+        </ul>
       </section>
-    </PageShell>
+
+      <SeriesGrid />
+      <NakamaCrew />
+
+      <div className="flex justify-center pb-16">
+        <Link href="/catalogue" className="btn-blood">
+          Find your blade
+          <ArrowRight className="size-4" />
+        </Link>
+      </div>
+      <TrustBar />
+    </>
   );
 }

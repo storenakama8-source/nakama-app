@@ -17,6 +17,8 @@ export interface KatanaCardData {
   seriesName?: string;
   /** Numeric price in DH */
   price: number | null;
+  /** Regular price when on sale (shown struck through) */
+  compareAt?: number | null;
   image: string | null;
 }
 
@@ -140,6 +142,9 @@ export default function KatanaCard({
               <>
                 {product.price}
                 <span className="ml-1 text-[0.8em]">DH</span>
+                {product.compareAt ? (
+                  <s className="ml-2 align-middle text-xs font-normal text-white/40">{product.compareAt} DH</s>
+                ) : null}
               </>
             ) : (
               <span className="text-sm font-normal text-[#F4F1EA]/50">Price on request</span>

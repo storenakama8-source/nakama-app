@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkoutSchema } from "@/lib/validations";
-import { getProductBySlug } from "@/lib/wordpress";
-import { sendOrderEmail, sendWhatsAppNotification } from "@/lib/notifications";
+import { getProducts, getProductBySlug, type WCProduct } from "@/lib/wordpress";
+import { BUNDLE_RULE, pricing } from "@/lib/katanas";
+import { sendOrderEmail, sendWhatsAppNotification, type OrderNotificationItem } from "@/lib/notifications";
 
 /* ── WooCommerce REST helpers ────────────────────────────── */
 
@@ -64,6 +65,16 @@ async function createWooOrder(body: {
   }
 }
 
+/** Slug → WooCommerce product. Uses the cached catalogue first, then a direct lookup. */
+async function resolveProducts(slugs: string[]): Promise<Map<string, WCProduct>> {
+  const all = await getProducts();
+  const found = new Map(all.filter((p) => slugs.includes(p.slug)).map((p) => [p.slug, p]));
+  const missing = slugs.filter((s) => !found.has(s));
+  const lookups = await Promise.all(missing.map((s) => getProductBySlug(s)));
+  lookups.forEach((p, i) => p && found.set(missing[i], p));
+  return found;
+}
+
 /* ── Route handler ───────────────────────────────────────── */
 
 export async function POST(req: NextRequest) {
@@ -74,44 +85,49 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json(
         { error: "Invalid order data.", details: parsed.error.flatten() },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    const { fullName, phone, city, address, blackQty, whiteQty, accessories, hasBundle, bundleGiftDatabaseId } = parsed.data;
+    const { fullName, phone, city, address } = parsed.data;
 
-    console.log("[NEW ORDER]", { fullName, city, blackQty, whiteQty, accessories, hasBundle });
+    // Merge duplicate slugs defensively
+    const qtyBySlug = new Map<string, number>();
+    for (const { slug, quantity } of parsed.data.items) {
+      qtyBySlug.set(slug, Math.min(20, (qtyBySlug.get(slug) ?? 0) + quantity));
+    }
 
-    /* ── Resolve product IDs for katanas ── */
+    // Free gift is decided HERE, never trusted from the client
+    const qualifiesForGift = BUNDLE_RULE.requires.every((s) => (qtyBySlug.get(s) ?? 0) >= 1);
+    const products = await resolveProducts([
+      ...qtyBySlug.keys(),
+      ...(qualifiesForGift ? [BUNDLE_RULE.giftSlug] : []),
+    ]);
+
     const lineItems: WcLineItem[] = [];
+    const notifItems: OrderNotificationItem[] = [];
+    let total = 0;
 
-    if (blackQty > 0) {
-      const p = await getProductBySlug("black-dragon");
-      if (p?.databaseId) lineItems.push({ product_id: p.databaseId, quantity: blackQty });
-    }
-    if (whiteQty > 0) {
-      const p = await getProductBySlug("white-dragon");
-      if (p?.databaseId) lineItems.push({ product_id: p.databaseId, quantity: whiteQty });
-    }
-
-    /* ── Accessories ── */
-    for (const acc of accessories) {
-      if (acc.quantity > 0 && acc.databaseId > 0) {
-        lineItems.push({ product_id: acc.databaseId, quantity: acc.quantity });
-      }
+    for (const [slug, quantity] of qtyBySlug) {
+      const p = products.get(slug);
+      const unit = p ? pricing(p).price : null;
+      // Known product without a price (gift cards, hidden items) can't be ordered directly
+      if (p && unit == null) continue;
+      if (p?.databaseId) lineItems.push({ product_id: p.databaseId, quantity });
+      // Keep unresolved items in the notification so the order is never silently lost
+      notifItems.push({ name: p?.name ?? slug.replace(/-/g, " "), quantity, unitPrice: unit });
+      if (unit != null) total += unit * quantity;
     }
 
-    /* ── Free gift (Double Display Stand at 0 DH) ── */
-    if (hasBundle && bundleGiftDatabaseId && bundleGiftDatabaseId > 0) {
-      lineItems.push({ product_id: bundleGiftDatabaseId, quantity: 1, total: "0" });
-    }
+    const gift = qualifiesForGift ? products.get(BUNDLE_RULE.giftSlug) : undefined;
+    if (gift?.databaseId) lineItems.push({ product_id: gift.databaseId, quantity: 1, total: "0" });
+    const giftName = qualifiesForGift ? gift?.name ?? BUNDLE_RULE.giftName : null;
 
-    const bundleNote = hasBundle
-      ? "\n\n⚠️ FREE GIFT: Double Display Stand included because customer ordered Black Dragon + White Dragon."
-      : "";
+    console.log("[NEW ORDER]", { fullName, city, items: notifItems.map((i) => `${i.name} x${i.quantity}`), gift: giftName });
 
     const orderNote =
-      `Website order. Call customer to confirm.\nDelivery: 24H – 48H. Free delivery. Cash on delivery.${bundleNote}`;
+      "Website order. Call customer to confirm.\nDelivery: 24H – 48H. Free delivery. Cash on delivery." +
+      (giftName ? `\n\n⚠️ FREE GIFT: ${giftName} included (Black Dragon + White Dragon bundle).` : "");
 
     let orderId: number | string = `NK-${Date.now()}`;
     if (lineItems.length) {
@@ -119,28 +135,17 @@ export async function POST(req: NextRequest) {
       if (wcOrder?.id) orderId = wcOrder.id;
     }
 
-    const notifData = {
-      orderId,
-      fullName,
-      phone,
-      city,
-      address,
-      blackQty,
-      whiteQty,
-      hasBundle,
-      accessories: accessories
-        .filter((a) => a.quantity > 0)
-        .map((a) => ({ name: a.slug.replace(/-/g, " "), quantity: a.quantity })),
-    };
+    const notifData = { orderId, fullName, phone, city, address, items: notifItems, gift: giftName, total: total || null };
 
-    Promise.all([
-      sendOrderEmail(notifData),
-      sendWhatsAppNotification(notifData),
-    ]).catch((e) => console.error("[Nakama] Notification error:", e));
+    Promise.all([sendOrderEmail(notifData), sendWhatsAppNotification(notifData)]).catch((e) =>
+      console.error("[Nakama] Notification error:", e),
+    );
 
     return NextResponse.json({
       success: true,
       orderId,
+      gift: giftName,
+      total: total || null,
       message: "Order received.",
     });
   } catch (err) {

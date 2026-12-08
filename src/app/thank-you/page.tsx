@@ -1,196 +1,146 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { motion, type Variants } from "framer-motion";
+import { Suspense, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { CheckCircle2, MessageCircle, LayoutGrid, Phone, Gift } from "lucide-react";
-import { useTheme } from "@/components/providers/ThemeProvider";
-import { site } from "@/data/site";
+import { useSearchParams } from "next/navigation";
+import { motion } from "framer-motion";
+import { CheckCircle2, Gift, MessageCircle, PhoneCall, Truck, PackageCheck } from "lucide-react";
+import PageHero from "@/components/shared/PageHero";
 import InstagramPopup from "@/components/ui/InstagramPopup";
-
-function fmtAmt(n: number): string { return n.toLocaleString("en-US"); }
+import { site } from "@/data/site";
 
 interface StoredOrder {
-  orderId:     string | number;
-  name:        string;
-  blackQty:    number;
-  whiteQty:    number;
-  blackUnit:   number;
-  whiteUnit:   number;
-  accessories: { name: string; quantity: number; price: number }[];
-  hasBundle:   boolean;
-  grandTotal:  number;
+  orderId: string | number;
+  name: string;
+  items: { name: string; quantity: number; price: number }[];
+  gift: string | null;
+  total: number;
 }
 
-function ThankYouContent() {
-  const params     = useSearchParams();
-  const { theme }  = useTheme();
-  const isBlack    = theme === "black-dragon";
-
-  const orderId = params.get("orderId") ?? `NK-${Date.now()}`;
-  const name    = params.get("name")    ?? "Customer";
-
-  const [order, setOrder] = useState<StoredOrder | null>(null);
-
-  useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem("nakama-last-order");
-      if (raw) setOrder(JSON.parse(raw));
-    } catch {}
-  }, []);
-
-  /* Build WhatsApp message */
-  const waMsg = encodeURIComponent(
-    `🗡️ *Order Confirmation — Nakama Store Morocco*\n\nOrder ID: ${orderId}\nName: ${name}` +
-    (order
-      ? `\nTotal: ${fmtAmt(order.grandTotal)} DH\n\nPlease confirm my order. شكراً!`
-      : `\n\nPlease confirm my order. شكراً!`)
-  );
-  const waHref = `https://wa.me/${site.whatsapp.replace(/\D/g, "")}?text=${waMsg}`;
-
-  const glassBg  = isBlack ? "rgba(14,14,14,0.80)" : "rgba(247,242,232,0.88)";
-  const bgKey    = theme === "white-dragon" ? "white" : "black";
-
-  const stagger: Variants = { hidden: {}, visible: { transition: { staggerChildren: 0.1, delayChildren: 0.2 } } };
-  const item:    Variants = { hidden: { opacity: 0, y: 18 }, visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" as const } } };
-
-  /* Build order lines for display */
-  const lines: { label: string; value: string; green?: boolean; gift?: boolean }[] = [];
-  if (order) {
-    if (order.blackQty > 0) lines.push({ label: `Black Dragon × ${order.blackQty}`, value: `${fmtAmt(order.blackUnit * order.blackQty)} DH` });
-    if (order.whiteQty > 0) lines.push({ label: `White Dragon × ${order.whiteQty}`, value: `${fmtAmt(order.whiteUnit * order.whiteQty)} DH` });
-    for (const a of order.accessories) {
-      lines.push({ label: `${a.name} × ${a.quantity}`, value: `${fmtAmt(a.price * a.quantity)} DH` });
-    }
-    if (order.hasBundle) lines.push({ label: "Double Display Stand × 1", value: "FREE GIFT", green: true, gift: true });
-    lines.push({ label: "Delivery", value: "FREE", green: true });
+const KEY = "nakama-last-order";
+const noop = () => () => {};
+const readRaw = () => {
+  try {
+    return sessionStorage.getItem(KEY);
+  } catch {
+    return null;
   }
+};
+
+function parse(raw: string | null): StoredOrder | null {
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(raw);
+    return Array.isArray(o?.items) ? (o as StoredOrder) : null; // ignore the old Dragon-only format
+  } catch {
+    return null;
+  }
+}
+
+const STEPS = [
+  { Icon: PhoneCall, title: "We call you", body: "Our team confirms your order and address by phone or WhatsApp." },
+  { Icon: Truck, title: "Free delivery", body: "Your katana ships for free and arrives in 24–48h across Morocco." },
+  { Icon: PackageCheck, title: "Pay on delivery", body: "Check your package, then pay the courier in cash." },
+];
+
+function ThankYouContent() {
+  const params = useSearchParams();
+  const raw = useSyncExternalStore(noop, readRaw, () => null);
+  const order = parse(raw);
+
+  const orderId = params.get("orderId") ?? order?.orderId ?? "";
+  const name = params.get("name") ?? order?.name ?? "";
+  const first = name.trim().split(" ")[0];
+
+  const waMsg = encodeURIComponent(
+    `🗡️ Order confirmation — Nakama Store Morocco\n\nOrder: #${orderId}\nName: ${name}` +
+      (order ? `\n${order.items.map((i) => `• ${i.name} x${i.quantity}`).join("\n")}\nTotal: ${order.total} DH` : "") +
+      `\n\nPlease confirm my order. شكراً!`,
+  );
 
   return (
-    <div style={{ minHeight: "100svh", backgroundColor: "var(--bg)", position: "relative", overflow: "hidden" }}>
-      {/* Background */}
-      <div style={{ position: "absolute", inset: 0, zIndex: 0 }}>
-        <img src={`/images/hero/hero-${bgKey}-desktop.png`} alt="" aria-hidden
-          style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center" }} />
-        <div style={{ position: "absolute", inset: 0, background: isBlack ? "rgba(0,0,0,0.72)" : "rgba(248,243,235,0.82)" }} />
-      </div>
-
-      {/* Content */}
-      <div style={{ position: "relative", zIndex: 10, minHeight: "100svh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "clamp(5rem,8vw,6rem) clamp(1.25rem,5vw,3rem) clamp(2rem,4vw,4rem)" }}>
-        <motion.div variants={stagger} initial="hidden" animate="visible"
-          style={{ maxWidth: 620, width: "100%", display: "flex", flexDirection: "column", gap: "1.75rem" }}
-        >
-          {/* Check icon */}
-          <motion.div variants={item} style={{ display: "flex", justifyContent: "center" }}>
-            <motion.div
-              initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.1 }}
-              style={{ width: 80, height: 80, borderRadius: "50%", border: "2px solid var(--gold)", background: "radial-gradient(circle at center, rgba(185,154,91,0.18) 0%, transparent 70%)", display: "flex", alignItems: "center", justifyContent: "center" }}
-            >
-              <CheckCircle2 size={36} strokeWidth={1.5} style={{ color: "var(--gold)" }} />
-            </motion.div>
-          </motion.div>
-
-          {/* Heading */}
-          <motion.div variants={item} style={{ textAlign: "center" }}>
-            <p className="arabic-kicker" style={{ fontSize: "clamp(1.4rem,3.5vw,1.8rem)", marginBottom: 6 }}>شكراً لطلبك</p>
-            <h1 className="font-heading uppercase" style={{ fontSize: "clamp(2rem,5vw,3rem)", letterSpacing: "0.06em", lineHeight: 1, color: "var(--text)", marginBottom: 10 }}>
-              ORDER CONFIRMED
-            </h1>
-            <p style={{ color: "var(--text-muted)", fontSize: "0.88rem", lineHeight: 1.65 }}>
-              Merci, <strong style={{ color: "var(--text)" }}>{name}</strong>. Votre commande a été reçue.
-              Notre équipe va vous appeler bientôt pour confirmer les détails.
-            </p>
-          </motion.div>
-
-          {/* Order card */}
-          <motion.div variants={item}
-            style={{ borderRadius: 16, border: "1px solid rgba(185,154,91,0.22)", backgroundColor: glassBg, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", padding: "1.5rem 1.75rem", display: "flex", flexDirection: "column", gap: "0.85rem" }}
-          >
-            <p style={{ fontSize: "0.46rem", letterSpacing: "0.36em", color: "var(--gold)", opacity: 0.65, textTransform: "uppercase" }}>
-              ORDER DETAILS
-            </p>
-
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 16 }}>
-              <span style={{ color: "var(--text-muted)", fontSize: "0.72rem", letterSpacing: "0.08em", flexShrink: 0 }}>Order ID</span>
-              <span style={{ color: "var(--text)", fontSize: "0.82rem", textAlign: "right" }}>{String(orderId)}</span>
-            </div>
-
-            {/* Product lines */}
-            {lines.map(({ label, value, green, gift }) => (
-              <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
-                <span style={{ color: "var(--text-muted)", fontSize: "0.72rem", letterSpacing: "0.08em", flexShrink: 0, display: "flex", alignItems: "center", gap: 5 }}>
-                  {gift && <Gift size={11} strokeWidth={1.5} style={{ color: "var(--gold)" }} />}
-                  {label}
-                </span>
-                <span style={{ color: green ? "var(--gold)" : "var(--text)", fontSize: "0.82rem", textAlign: "right", fontWeight: green ? 700 : 400 }}>{value}</span>
-              </div>
-            ))}
-
-            {/* Grand total */}
-            {order && (
-              <>
-                <div style={{ height: 1, backgroundColor: "rgba(185,154,91,0.16)" }} />
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 16 }}>
-                  <span style={{ color: "var(--gold)", fontSize: "0.56rem", letterSpacing: "0.18em", textTransform: "uppercase" }}>Total</span>
-                  <span className="font-heading" style={{ color: "var(--text)", fontSize: "1.4rem", lineHeight: 1 }}>
-                    {fmtAmt(order.grandTotal)} <span style={{ fontSize: "0.6rem", color: "var(--gold)", letterSpacing: "0.18em" }}>DH</span>
-                  </span>
-                </div>
-              </>
-            )}
-
-            <div style={{ height: 1, backgroundColor: "rgba(185,154,91,0.16)" }} />
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
-              <p style={{ color: "var(--text-muted)", fontSize: "0.7rem", lineHeight: 1.6 }}>
-                🚚 <strong style={{ color: "var(--text)" }}>Livraison gratuite</strong> partout au Maroc · Délai: <strong style={{ color: "var(--text)" }}>24H – 48H</strong>
-              </p>
-              <p style={{ color: "var(--text-muted)", fontSize: "0.68rem", lineHeight: 1.6, opacity: 0.75, marginTop: 2 }}>
-                Notre équipe va vous appeler dans les <strong style={{ color: "var(--text)" }}>24 heures</strong> pour confirmer votre commande.
-              </p>
-            </div>
-          </motion.div>
-
-          {/* CTAs */}
-          <motion.div variants={item} style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-            <a href={waHref} target="_blank" rel="noopener noreferrer"
-              style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, height: 52, borderRadius: 12, backgroundColor: "var(--gold)", color: "var(--bg)", fontSize: "0.68rem", letterSpacing: "0.2em", textTransform: "uppercase", fontWeight: 700, textDecoration: "none" }}
-            >
-              <MessageCircle size={16} strokeWidth={1.8} />
-              FOLLOW UP ON WHATSAPP
-            </a>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.65rem" }}>
-              <Link href="/catalogue"
-                style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7, height: 46, borderRadius: 10, border: "1px solid rgba(185,154,91,0.36)", color: "var(--gold)", fontSize: "0.6rem", letterSpacing: "0.18em", textTransform: "uppercase", backgroundColor: "rgba(185,154,91,0.08)", backdropFilter: "blur(6px)", textDecoration: "none" }}>
-                <LayoutGrid size={13} strokeWidth={1.5} /> CATALOGUE
-              </Link>
-              <Link href="/contact"
-                style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7, height: 46, borderRadius: 10, border: "1px solid rgba(185,154,91,0.36)", color: "var(--gold)", fontSize: "0.6rem", letterSpacing: "0.18em", textTransform: "uppercase", backgroundColor: "rgba(185,154,91,0.08)", backdropFilter: "blur(6px)", textDecoration: "none" }}>
-                <Phone size={13} strokeWidth={1.5} /> CONTACT US
-              </Link>
-            </div>
-          </motion.div>
-
-          <motion.p variants={item} style={{ textAlign: "center", color: "var(--text-muted)", fontSize: "0.6rem", opacity: 0.45, letterSpacing: "0.1em" }}>
-            NAKAMA STORE MOROCCO · FOR DECORATION ONLY · نكاما ستور المغرب
-          </motion.p>
+    <>
+      <PageHero title={first ? `Arigato, ${first}` : "Arigato"} kanji="感謝" subtitle="Your order has been received." kicker={orderId ? `Order #${orderId}` : undefined}>
+        <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 220, damping: 14, delay: 0.2 }} className="mt-6 flex justify-center">
+          <CheckCircle2 className="size-14 text-[var(--blood)] drop-shadow-[0_0_18px_rgba(215,20,31,0.6)]" strokeWidth={1.4} />
         </motion.div>
+      </PageHero>
+
+      <div className="mx-auto grid max-w-5xl gap-6 px-4 pb-20 md:px-8 lg:grid-cols-[1fr_360px]">
+        <section className="nk-card p-5 md:p-7" aria-labelledby="next-h">
+          <h2 id="next-h" className="nk-display text-xl md:text-2xl">
+            What happens next
+          </h2>
+          <ol className="mt-6 flex flex-col gap-5">
+            {STEPS.map(({ Icon, title, body }, i) => (
+              <motion.li key={title} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.12 }} className="flex gap-4">
+                <span className="grid size-11 shrink-0 place-items-center rounded-full border border-[var(--blood)]/50 bg-[var(--blood)]/10">
+                  <Icon className="size-5 text-[var(--blood)]" strokeWidth={1.6} />
+                </span>
+                <div>
+                  <p className="font-semibold text-[#F4F1EA]">
+                    <span className="mr-2 text-[var(--blood)]">0{i + 1}</span>
+                    {title}
+                  </p>
+                  <p className="mt-0.5 text-sm text-white/60">{body}</p>
+                </div>
+              </motion.li>
+            ))}
+          </ol>
+
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <a href={`https://wa.me/${site.whatsapp}?text=${waMsg}`} target="_blank" rel="noopener noreferrer" className="btn-blood flex-1">
+              <MessageCircle className="size-4" />
+              Confirm on WhatsApp
+            </a>
+            <Link href="/catalogue" className="nk-chip flex flex-1 items-center justify-center !rounded-lg !py-3">
+              Keep exploring
+            </Link>
+          </div>
+        </section>
+
+        {order && order.items.length > 0 && (
+          <aside className="nk-card h-fit p-5 md:p-6" aria-label="Order summary">
+            <h2 className="nk-display text-xl">Your order</h2>
+            <ul className="mt-5 space-y-3 text-sm">
+              {order.items.map((i) => (
+                <li key={i.name} className="flex justify-between gap-3">
+                  <span className="text-white/75">
+                    {i.name} <span className="text-white/40">× {i.quantity}</span>
+                  </span>
+                  <span className="shrink-0 text-[#F4F1EA]">{i.price * i.quantity} DH</span>
+                </li>
+              ))}
+              {order.gift && (
+                <li className="flex justify-between gap-3">
+                  <span className="flex items-center gap-1.5 text-white/75">
+                    <Gift className="size-4 text-[var(--blood)]" /> {order.gift}
+                  </span>
+                  <span className="font-semibold text-[#4ade80]">Gift</span>
+                </li>
+              )}
+              <li className="flex justify-between gap-3">
+                <span className="text-white/75">Shipping</span>
+                <span className="font-semibold text-[#4ade80]">Free</span>
+              </li>
+            </ul>
+            <div className="mt-5 flex items-baseline justify-between border-t border-white/10 pt-4">
+              <span className="font-semibold">To pay on delivery</span>
+              <span className="text-2xl font-bold">{order.total} DH</span>
+            </div>
+          </aside>
+        )}
       </div>
-    </div>
+
+      <InstagramPopup delayMs={2500} />
+    </>
   );
 }
 
 export default function ThankYouPage() {
   return (
-    <Suspense fallback={
-      <div style={{ minHeight: "100svh", backgroundColor: "var(--bg)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <p style={{ color: "var(--gold)", fontSize: "0.6rem", letterSpacing: "0.3em", opacity: 0.5 }}>LOADING…</p>
-      </div>
-    }>
+    <Suspense>
       <ThankYouContent />
-      <InstagramPopup delayMs={2000} />
     </Suspense>
   );
 }

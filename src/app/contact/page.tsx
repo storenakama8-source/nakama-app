@@ -1,312 +1,128 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { MessageCircle, ExternalLink, ChevronRight, Send } from "lucide-react";
-import { useTheme } from "@/components/providers/ThemeProvider";
-import { PageShell } from "@/components/shared/PageShell";
-import { SectionHeader } from "@/components/shared/SectionHeader";
+import { AnimatePresence, motion } from "framer-motion";
+import { AtSign, Building2, CheckCircle2, Loader2, Mail, MessageCircle, Phone, Send, User, Clock } from "lucide-react";
+import PageHero from "@/components/shared/PageHero";
+import Field from "@/components/shared/Field";
+import TrustBar from "@/components/sections/TrustBar";
 import { site } from "@/data/site";
 
-type Model = "black-dragon" | "white-dragon";
+const EMAIL = "nakama.store.morocco@gmail.com";
 
-interface FormState {
-  name: string;
-  phone: string;
-  city: string;
-  model: Model;
-  message: string;
-}
+const CHANNELS = [
+  { Icon: MessageCircle, title: "WhatsApp", sub: "Fastest reply", href: `https://wa.me/${site.whatsapp}`, accent: "#25D366" },
+  { Icon: AtSign, title: "Instagram", sub: "@nakama_store_morocco", href: site.instagram, accent: "#E1306C" },
+  { Icon: Mail, title: "Email", sub: EMAIL, href: `mailto:${EMAIL}`, accent: "var(--blood)" },
+];
+
+type Form = { name: string; phone: string; city: string; message: string };
+type Errors = Partial<Record<keyof Form, string>>;
 
 export default function ContactPage() {
-  const { theme } = useTheme();
-  const isBlack = theme === "black-dragon";
-  const glassBg = isBlack ? "rgba(14,14,14,0.78)" : "rgba(248,243,233,0.82)";
-  const router = useRouter();
+  const [form, setForm] = useState<Form>({ name: "", phone: "", city: "", message: "" });
+  const [errors, setErrors] = useState<Errors>({});
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [apiErr, setApiErr] = useState("");
+  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  const [form, setForm] = useState<FormState>({
-    name: "", phone: "", city: "", model: "black-dragon", message: "",
-  });
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  async function submit(ev: React.FormEvent) {
+    ev.preventDefault();
+    const e: Errors = {};
+    if (form.name.trim().length < 2) e.name = "Please enter your name.";
+    if (!/^[0-9+\s\-()]{9,25}$/.test(form.phone.trim())) e.phone = "Please enter a valid phone number.";
+    if (form.city.trim().length < 2) e.city = "Please enter your city.";
+    setErrors(e);
+    if (Object.keys(e).length) return;
 
-  function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!form.name.trim() || !form.phone.trim() || !form.city.trim()) {
-      setError("Please fill in your name, phone, and city.");
-      return;
-    }
-    setError("");
-    setLoading(true);
+    setStatus("sending");
     try {
-      await fetch("/api/order", {
+      const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fullName: form.name,
-          phone: form.phone,
-          city: form.city,
-          address: form.city,
-          model: form.model,
-          qty: 1,
-          notes: form.message,
-        }),
+        body: JSON.stringify(form),
       });
-      router.push(`/thank-you?name=${encodeURIComponent(form.name)}&model=${form.model}&qty=1`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setApiErr(data.error ?? "We couldn't send your message. Please message us on WhatsApp.");
+        setStatus("error");
+        return;
+      }
+      setStatus("sent");
     } catch {
-      setError("Something went wrong. Please try again.");
-    } finally {
-      setLoading(false);
+      setApiErr("Network error. Please try again or message us on WhatsApp.");
+      setStatus("error");
     }
   }
 
-  const inputStyle: React.CSSProperties = {
-    width: "100%",
-    height: 48,
-    padding: "0 14px",
-    borderRadius: 8,
-    border: "1px solid rgba(185,154,91,0.28)",
-    backgroundColor: isBlack ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.04)",
-    color: "var(--text)",
-    fontSize: "0.88rem",
-    outline: "none",
-    transition: "border-color 0.2s ease",
-    fontFamily: "var(--font-inter, sans-serif)",
-  };
-
-  const labelStyle: React.CSSProperties = {
-    display: "block",
-    color: "var(--gold)",
-    fontSize: "0.58rem",
-    letterSpacing: "0.22em",
-    textTransform: "uppercase",
-    marginBottom: "0.45rem",
-    opacity: 0.85,
-  };
-
   return (
-    <PageShell>
-      {/* Hero */}
-      <section
-        style={{
-          position: "relative",
-          minHeight: "44svh",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "clamp(3rem,8vw,7rem) clamp(1.5rem,5vw,4rem)",
-          textAlign: "center",
-          overflow: "hidden",
-        }}
-      >
-        <div style={{
-          position: "absolute", inset: 0, zIndex: 0,
-          backgroundImage: `url(/images/hero/hero-${isBlack ? "black" : "white"}-desktop.png)`,
-          backgroundSize: "cover", backgroundPosition: "center", opacity: 0.14,
-          transition: "opacity 0.6s ease",
-        }} />
-        <div style={{ position: "absolute", inset: 0, zIndex: 1, backgroundColor: "var(--bg)", opacity: 0.76 }} />
-        <div style={{ position: "relative", zIndex: 2 }}>
-          <SectionHeader
-            ar="اطلب الآن"
-            ja="連絡"
-            en="ORDER YOUR DRAGON"
-            sub="Orders are confirmed directly. Reach us by WhatsApp, fill the form below, or follow us on Instagram."
-            size="lg"
-          />
-        </div>
-      </section>
+    <>
+      <PageHero title="Contact" kanji="連絡" subtitle="Questions, orders or custom requests — we answer every message." kicker="Nakama Store Morocco" />
 
-      <section style={{ padding: "0 clamp(1.5rem,5vw,4rem) clamp(3rem,6vw,5rem)", maxWidth: 900, margin: "0 auto" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "clamp(1.5rem,3vw,2.5rem)" }}>
-
-          {/* Contact options */}
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.65 }}
-          >
-            <p style={{ color: "var(--gold)", fontSize: "0.6rem", letterSpacing: "0.28em", textTransform: "uppercase", marginBottom: "1.5rem", opacity: 0.82 }}>
-              REACH US
-            </p>
-
-            {/* WhatsApp */}
+      <div className="mx-auto grid max-w-6xl gap-6 px-4 pb-20 md:px-8 lg:grid-cols-[360px_1fr]">
+        <aside className="flex flex-col gap-3">
+          {CHANNELS.map(({ Icon, title, sub, href, accent }) => (
             <a
-              href={`https://wa.me/${site.whatsapp.replace(/\D/g, "")}`}
-              target="_blank"
+              key={title}
+              href={href}
+              target={href.startsWith("http") ? "_blank" : undefined}
               rel="noopener noreferrer"
-              className="flex items-center gap-4 transition-all duration-300"
-              style={{
-                background: glassBg,
-                border: "1px solid rgba(185,154,91,0.22)",
-                borderRadius: 12,
-                padding: "1.25rem 1.5rem",
-                marginBottom: "1rem",
-                backdropFilter: "blur(10px)",
-                WebkitBackdropFilter: "blur(10px)",
-              }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(185,154,91,0.55)"; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(185,154,91,0.22)"; }}
+              className="nk-card group flex items-center gap-4 p-4 transition hover:border-[var(--blood)]/60"
             >
-              <div style={{ width: 42, height: 42, borderRadius: 10, backgroundColor: "rgba(185,154,91,0.12)", border: "1px solid rgba(185,154,91,0.28)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                <MessageCircle size={18} style={{ color: "var(--gold)" }} />
-              </div>
-              <div>
-                <p style={{ color: "var(--text)", fontSize: "0.9rem", fontWeight: 500, marginBottom: "0.2rem" }}>WhatsApp</p>
-                <p style={{ color: "var(--text-muted)", fontSize: "0.75rem" }}>Fastest way to order</p>
-              </div>
-              <ChevronRight size={14} style={{ color: "var(--gold)", marginLeft: "auto", opacity: 0.6 }} />
+              <span className="grid size-12 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.03]" style={{ color: accent }}>
+                <Icon className="size-5" strokeWidth={1.7} />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-semibold text-[#F4F1EA]">{title}</span>
+                <span className="block truncate text-sm text-white/55">{sub}</span>
+              </span>
             </a>
+          ))}
+          <div className="flex items-start gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 text-sm text-white/60">
+            <Clock className="mt-0.5 size-4 shrink-0 text-[var(--blood)]" />
+            <p>We reply every day, usually within a few hours. Free delivery across Morocco, cash on delivery.</p>
+          </div>
+        </aside>
 
-            {/* Instagram */}
-            <a
-              href={site.instagram}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-4 transition-all duration-300"
-              style={{
-                background: glassBg,
-                border: "1px solid rgba(185,154,91,0.22)",
-                borderRadius: 12,
-                padding: "1.25rem 1.5rem",
-                backdropFilter: "blur(10px)",
-                WebkitBackdropFilter: "blur(10px)",
-              }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(185,154,91,0.55)"; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(185,154,91,0.22)"; }}
-            >
-              <div style={{ width: 42, height: 42, borderRadius: 10, backgroundColor: "rgba(185,154,91,0.12)", border: "1px solid rgba(185,154,91,0.28)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                <ExternalLink size={18} style={{ color: "var(--gold)" }} />
-              </div>
-              <div>
-                <p style={{ color: "var(--text)", fontSize: "0.9rem", fontWeight: 500, marginBottom: "0.2rem" }}>Instagram</p>
-                <p style={{ color: "var(--text-muted)", fontSize: "0.75rem" }}>@nakama_store_morocco</p>
-              </div>
-              <ChevronRight size={14} style={{ color: "var(--gold)", marginLeft: "auto", opacity: 0.6 }} />
-            </a>
+        <section className="nk-card p-5 md:p-8" aria-labelledby="form-h">
+          <AnimatePresence mode="wait">
+            {status === "sent" ? (
+              <motion.div key="ok" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="py-10 text-center">
+                <CheckCircle2 className="mx-auto size-14 text-[var(--blood)]" strokeWidth={1.4} />
+                <h2 className="nk-display mt-4 text-2xl">Message sent</h2>
+                <p className="mx-auto mt-3 max-w-[38ch] text-white/60">Arigato, {form.name.split(" ")[0]}! We&apos;ll get back to you on {form.phone} very soon.</p>
+                <a href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener noreferrer" className="btn-blood mt-7">
+                  <MessageCircle className="size-4" />
+                  Chat on WhatsApp now
+                </a>
+              </motion.div>
+            ) : (
+              <motion.form key="form" onSubmit={submit} noValidate exit={{ opacity: 0, y: -10 }}>
+                <h2 id="form-h" className="nk-display text-xl md:text-2xl">
+                  Send us a message
+                </h2>
+                <div className="mt-6 grid gap-4 md:grid-cols-2">
+                  <Field label="Name" icon={User} value={form.name} onChange={set("name")} error={errors.name} autoComplete="name" placeholder="Your name" />
+                  <Field label="Phone (WhatsApp)" icon={Phone} type="tel" inputMode="tel" value={form.phone} onChange={set("phone")} error={errors.phone} autoComplete="tel" placeholder="06 XX XX XX XX" />
+                  <Field label="City" icon={Building2} value={form.city} onChange={set("city")} error={errors.city} autoComplete="address-level2" placeholder="Your city in Morocco" className="md:col-span-2" />
+                  <Field multiline label="Message" value={form.message} onChange={set("message")} placeholder="Which katana are you looking for?" maxLength={2000} className="md:col-span-2" />
+                </div>
+                {status === "error" && (
+                  <p role="alert" className="mt-4 rounded-lg border border-[var(--blood)]/40 bg-[var(--blood)]/10 p-3 text-sm text-[#ffb3b8]">
+                    {apiErr}
+                  </p>
+                )}
+                <button type="submit" disabled={status === "sending"} className="btn-blood mt-6 w-full md:w-auto disabled:opacity-60">
+                  {status === "sending" ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+                  {status === "sending" ? "Sending…" : "Send message"}
+                </button>
+              </motion.form>
+            )}
+          </AnimatePresence>
+        </section>
+      </div>
 
-            {/* Email */}
-            <a
-              href="mailto:nakama.store.morocco@gmail.com"
-              className="flex items-center gap-4 transition-all duration-300"
-              style={{
-                background: glassBg,
-                border: "1px solid rgba(185,154,91,0.22)",
-                borderRadius: 12,
-                padding: "1.25rem 1.5rem",
-                marginTop: "1rem",
-                backdropFilter: "blur(10px)",
-                WebkitBackdropFilter: "blur(10px)",
-                textDecoration: "none",
-              }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(185,154,91,0.55)"; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(185,154,91,0.22)"; }}
-            >
-              <div style={{ width: 42, height: 42, borderRadius: 10, backgroundColor: "rgba(185,154,91,0.12)", border: "1px solid rgba(185,154,91,0.28)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                <Send size={18} style={{ color: "var(--gold)" }} />
-              </div>
-              <div>
-                <p style={{ color: "var(--text)", fontSize: "0.9rem", fontWeight: 500, marginBottom: "0.2rem" }}>Email</p>
-                <p style={{ color: "var(--text-muted)", fontSize: "0.75rem" }}>nakama.store.morocco@gmail.com</p>
-              </div>
-              <ChevronRight size={14} style={{ color: "var(--gold)", marginLeft: "auto", opacity: 0.6 }} />
-            </a>
-
-            {/* Info note */}
-            <div style={{ marginTop: "1.5rem", padding: "1rem", borderRadius: 8, border: "1px solid rgba(185,154,91,0.14)", backgroundColor: isBlack ? "rgba(185,154,91,0.04)" : "rgba(185,154,91,0.06)" }}>
-              <p style={{ color: "var(--text-muted)", fontSize: "0.78rem", lineHeight: 1.65 }}>
-                Our NAKAMA STORE team will get back to you as soon as possible.
-              </p>
-            </div>
-          </motion.div>
-
-          {/* Order form */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.65, delay: 0.1 }}
-          >
-            <p style={{ color: "var(--gold)", fontSize: "0.6rem", letterSpacing: "0.28em", textTransform: "uppercase", marginBottom: "1.5rem", opacity: 0.82 }}>
-              ORDER FORM
-            </p>
-
-            <form
-              onSubmit={handleSubmit}
-              style={{
-                background: glassBg,
-                border: "1px solid rgba(185,154,91,0.22)",
-                borderRadius: 12,
-                padding: "1.5rem",
-                backdropFilter: "blur(10px)",
-                WebkitBackdropFilter: "blur(10px)",
-                display: "flex",
-                flexDirection: "column",
-                gap: "1.1rem",
-              }}
-            >
-              {/* Name */}
-              <div>
-                <label style={labelStyle}>Full Name</label>
-                <input name="name" value={form.name} onChange={handleChange} placeholder="Your name" style={inputStyle} />
-              </div>
-
-              {/* Phone */}
-              <div>
-                <label style={labelStyle}>Phone / WhatsApp</label>
-                <input name="phone" value={form.phone} onChange={handleChange} placeholder="+212 6XX XXX XXX" style={inputStyle} />
-              </div>
-
-              {/* City */}
-              <div>
-                <label style={labelStyle}>City</label>
-                <input name="city" value={form.city} onChange={handleChange} placeholder="Your city in Morocco" style={inputStyle} />
-              </div>
-
-              {/* Message */}
-              <div>
-                <label style={labelStyle}>Message (optional)</label>
-                <textarea
-                  name="message"
-                  value={form.message}
-                  onChange={handleChange}
-                  placeholder="Any special notes for your order"
-                  rows={3}
-                  style={{ ...inputStyle, height: "auto", padding: "12px 14px", resize: "none" }}
-                />
-              </div>
-
-              {error && (
-                <p style={{ color: "#ef4444", fontSize: "0.72rem" }}>{error}</p>
-              )}
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="flex items-center justify-center gap-2 transition-all duration-300"
-                style={{
-                  height: 50, borderRadius: 8, border: "none", cursor: loading ? "default" : "pointer",
-                  backgroundColor: "var(--gold)", color: "var(--bg)",
-                  fontSize: "0.7rem", letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 500,
-                  marginTop: "0.25rem", opacity: loading ? 0.7 : 1,
-                }}
-                onMouseEnter={(e) => { if (!loading) (e.currentTarget as HTMLElement).style.filter = "brightness(1.1)"; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.filter = ""; }}
-              >
-                <Send size={13} />
-                {loading ? "SENDING..." : "PLACE ORDER"}
-              </button>
-            </form>
-          </motion.div>
-        </div>
-      </section>
-    </PageShell>
+      <TrustBar />
+    </>
   );
 }

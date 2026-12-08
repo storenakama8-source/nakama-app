@@ -15,6 +15,8 @@ export interface CartItem {
 interface CartContextValue {
   items: CartItem[];
   totalCount: number;
+  /** True once the saved cart has been loaded from localStorage */
+  hydrated: boolean;
   addToCart: (item: Omit<CartItem, "qty"> & { qty?: number }) => void;
   removeFromCart: (slug: string) => void;
   updateQty: (slug: string, qty: number) => void;
@@ -70,7 +72,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const totalCount = items.reduce((sum, i) => sum + i.qty, 0);
 
   return (
-    <CartContext.Provider value={{ items, totalCount, addToCart, removeFromCart, updateQty, clearCart }}>
+    <CartContext.Provider value={{ items, totalCount, hydrated, addToCart, removeFromCart, updateQty, clearCart }}>
       {children}
     </CartContext.Provider>
   );

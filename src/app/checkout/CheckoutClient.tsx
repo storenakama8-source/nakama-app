@@ -1,917 +1,299 @@
 "use client";
 
-import { useState, useMemo, useCallback, useEffect } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  User, Phone, MapPin, Building2,
-  Minus, Plus, Loader2,
-  ShieldCheck, Truck, Package, Gift,
-} from "lucide-react";
-import type { WCProduct } from "@/lib/woocommerce";
-import { formatPrice } from "@/lib/woocommerce";
-import { useTheme } from "@/components/providers/ThemeProvider";
+import { AnimatePresence, motion } from "framer-motion";
+import { User, Phone, MapPin, Building2, Loader2, Gift, ShieldCheck, Truck, Lock, ArrowRight, ShoppingCart } from "lucide-react";
 import { useCart } from "@/components/providers/CartProvider";
+import PageHero from "@/components/shared/PageHero";
+import Field from "@/components/shared/Field";
+import QtyStepper from "@/components/shared/QtyStepper";
+import { BUNDLE_RULE } from "@/lib/bundle";
+import { formatPrice, type AccessoryProduct } from "@/lib/wordpress";
 
-/* ─── types ─────────────────────────────────────────────────── */
-
-interface AccItem {
-  databaseId: number;
-  slug:  string;
-  name:  string;
+export interface PrefillItem {
+  slug: string;
+  name: string;
   price: number;
   image: string | null;
-}
-
-/* ─── constants ──────────────────────────────────────────────── */
-
-const KATANA_NAMES: Record<string, { en: string; ar: string; ja: string }> = {
-  "black-dragon": { en: "BLACK DRAGON", ar: "التنين الأسود", ja: "黒い龍" },
-  "white-dragon": { en: "WHITE DRAGON", ar: "التنين الأبيض", ja: "白い龍" },
-};
-
-/* Flat accessory list — exact order the client specified */
-const INIT_ACCS: AccItem[] = [
-  { databaseId: 35, slug: "display-stand",        name: "Display Stand",        price: 99, image: null },
-  { databaseId: 37, slug: "double-display-stand",  name: "Double Display Stand", price: 99, image: null },
-  { databaseId: 38, slug: "wall-mount",            name: "Wall Mount",           price: 99, image: null },
-];
-
-/* ─── helpers ────────────────────────────────────────────────── */
-
-function parsePrice(raw: string | null | undefined): number {
-  const s = formatPrice(raw);
-  if (!s) return 1399;
-  return parseInt(s.replace(/[^0-9]/g, ""), 10) || 1399;
-}
-
-function fmt(n: number): string { return n.toLocaleString("en-US"); }
-
-/* ─── sub-components ─────────────────────────────────────────── */
-
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p style={{
-      fontSize: "0.5rem", letterSpacing: "0.32em", textTransform: "uppercase",
-      color: "var(--gold)", opacity: 0.72, marginBottom: "1.1rem",
-    }}>
-      {children}
-    </p>
-  );
-}
-
-function SummaryRow({ label, value, valueStyle, strikethrough }: {
-  label: React.ReactNode; value: React.ReactNode;
-  valueStyle?: React.CSSProperties; strikethrough?: boolean;
-}) {
-  return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-      <span style={{ color: "var(--text-muted)", fontSize: "0.72rem", lineHeight: 1.4 }}>{label}</span>
-      <span style={{
-        color: "var(--text)", fontSize: "0.72rem", textAlign: "right", flexShrink: 0,
-        textDecoration: strikethrough ? "line-through" : "none",
-        opacity: strikethrough ? 0.4 : 1,
-        ...valueStyle,
-      }}>
-        {value}
-      </span>
-    </div>
-  );
-}
-
-function FormField({ label, Icon, type = "text", value, onChange, error, placeholder, autoComplete }: {
-  label: string; Icon: React.ElementType; type?: string;
-  value: string; onChange: (v: string) => void;
-  error?: string; placeholder?: string; autoComplete?: string;
-}) {
-  const [focused, setFocused] = useState(false);
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
-      <label style={{
-        fontSize: "0.5rem", letterSpacing: "0.28em", textTransform: "uppercase",
-        color: "var(--gold)", opacity: focused ? 1 : 0.72, transition: "opacity .2s",
-      }}>
-        {label}
-      </label>
-      <div style={{ position: "relative" }}>
-        <Icon size={14} strokeWidth={1.5} style={{
-          position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)",
-          color: focused ? "var(--gold)" : "var(--text-muted)", transition: "color .2s", pointerEvents: "none",
-        }} />
-        <input
-          type={type} value={value} placeholder={placeholder} autoComplete={autoComplete}
-          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-          onChange={(e) => onChange(e.target.value)}
-          style={{
-            width: "100%", height: 50, paddingLeft: 40, paddingRight: 14, borderRadius: 10,
-            border: error
-              ? "1.5px solid #ef4444"
-              : focused ? "1.5px solid var(--gold)" : "1px solid rgba(185,154,91,0.24)",
-            backgroundColor: focused ? "rgba(185,154,91,0.06)" : "rgba(185,154,91,0.03)",
-            color: "var(--text)", fontSize: "0.9rem", outline: "none",
-            transition: "border-color .2s, background .2s",
-            fontFamily: "var(--font-inter, sans-serif)",
-          }}
-        />
-      </div>
-      {error && <p style={{ fontSize: "0.58rem", color: "#ef4444" }}>{error}</p>}
-    </div>
-  );
-}
-
-function MiniStepper({ value, min = 0, max = 20, onChange, large }: {
-  value: number; min?: number; max?: number; onChange: (v: number) => void; large?: boolean;
-}) {
-  const sz = large ? 52 : 36;
-  const base = (disabled: boolean): React.CSSProperties => ({
-    width: sz, height: sz, display: "flex", alignItems: "center", justifyContent: "center",
-    border: "none", backgroundColor: "transparent",
-    color: disabled ? "rgba(185,154,91,0.28)" : "var(--gold)",
-    cursor: disabled ? "default" : "pointer",
-  });
-  return (
-    <div style={{
-      display: "inline-flex", alignItems: "center",
-      border: "1px solid rgba(185,154,91,0.32)", borderRadius: large ? 12 : 8,
-      overflow: "hidden", flexShrink: 0,
-    }}>
-      <button type="button" onClick={() => onChange(Math.max(value - 1, min))} disabled={value <= min}
-        style={{ ...base(value <= min), borderRight: "1px solid rgba(185,154,91,0.2)" }}
-        onMouseEnter={(e) => { if (value > min) (e.currentTarget as HTMLElement).style.backgroundColor = "rgba(185,154,91,0.1)"; }}
-        onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "transparent"; }}
-      >
-        <Minus size={large ? 17 : 13} strokeWidth={2} />
-      </button>
-      <div style={{ minWidth: large ? 68 : 36, height: sz, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: large ? 2 : 0 }}>
-        <AnimatePresence mode="wait">
-          <motion.span key={value}
-            initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }}
-            transition={{ duration: 0.12 }}
-            className="font-heading"
-            style={{ display: "block", fontSize: large ? "1.6rem" : "1rem", lineHeight: 1, color: "var(--text)" }}
-          >
-            {value}
-          </motion.span>
-        </AnimatePresence>
-        {large && (
-          <span style={{ fontSize: "0.42rem", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--text-muted)", opacity: 0.5 }}>
-            {value === 1 ? "UNIT" : "UNITS"}
-          </span>
-        )}
-      </div>
-      <button type="button" onClick={() => onChange(Math.min(value + 1, max))} disabled={value >= max}
-        style={{ ...base(value >= max), borderLeft: "1px solid rgba(185,154,91,0.2)" }}
-        onMouseEnter={(e) => { if (value < max) (e.currentTarget as HTMLElement).style.backgroundColor = "rgba(185,154,91,0.1)"; }}
-        onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "transparent"; }}
-      >
-        <Plus size={large ? 17 : 13} strokeWidth={2} />
-      </button>
-    </div>
-  );
-}
-
-function AccessoryIcon({ slug }: { slug: string }) {
-  const g = "var(--gold)";
-  if (slug.includes("wall-mount")) return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={g} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" opacity={0.65}>
-      <rect x="2" y="3" width="4" height="18" rx="1"/>
-      <path d="M6 8h10a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2H6"/>
-      <line x1="16" y1="12" x2="16" y2="17"/>
-      <line x1="13" y1="17" x2="19" y2="17"/>
-    </svg>
-  );
-  if (slug.includes("double-display-stand")) return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={g} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" opacity={0.65}>
-      <line x1="7" y1="3" x2="7" y2="17"/>
-      <line x1="14" y1="3" x2="14" y2="17"/>
-      <path d="M4 17h6M11 17h6"/>
-      <path d="M5 20h4M12 20h4"/>
-    </svg>
-  );
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={g} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" opacity={0.65}>
-      <line x1="12" y1="3" x2="12" y2="17"/>
-      <path d="M7 17h10"/>
-      <path d="M9 20h6"/>
-    </svg>
-  );
-}
-
-function AccessoryRow({ acc, qty, onChange, isBundleGift, isBlack, isLast }: {
-  acc: AccItem; qty: number; onChange: (n: number) => void;
-  isBundleGift: boolean; isBlack: boolean; isLast: boolean;
-}) {
-  const [imgFailed, setImgFailed] = useState(false);
-  const [zoomed, setZoomed]       = useState(false);
-  const showImg = !!acc.image && !imgFailed;
-
-  useEffect(() => {
-    if (!zoomed) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setZoomed(false); };
-    document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  }, [zoomed]);
-
-  return (
-    <>
-      <div style={{
-        display: "flex", alignItems: "center", gap: "0.75rem",
-        padding: "0.75rem 0",
-        borderBottom: isLast ? "none" : "1px solid rgba(185,154,91,0.08)",
-      }}>
-        <div
-          onClick={() => { if (showImg) setZoomed(true); }}
-          title={showImg ? "Click to zoom" : undefined}
-          style={{
-            width: 52, height: 52, borderRadius: 10, flexShrink: 0, overflow: "hidden",
-            backgroundColor: isBlack ? "#111108" : "#f0e8d4",
-            border: `1px solid ${showImg && !zoomed ? "rgba(185,154,91,0.4)" : "rgba(185,154,91,0.22)"}`,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            padding: showImg ? 4 : 0,
-            cursor: showImg ? "zoom-in" : "default",
-            transition: "border-color .2s, transform .15s",
-          }}
-          onMouseEnter={(e) => { if (showImg) (e.currentTarget as HTMLElement).style.transform = "scale(1.06)"; }}
-          onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.transform = ""; }}
-        >
-          {showImg ? (
-            <img
-              src={acc.image!}
-              alt={acc.name}
-              onError={() => setImgFailed(true)}
-              style={{ width: "100%", height: "100%", objectFit: "contain" }}
-            />
-          ) : (
-            <AccessoryIcon slug={acc.slug} />
-          )}
-        </div>
-
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontSize: "0.74rem", color: "var(--text)", fontWeight: 500, lineHeight: 1.25, marginBottom: 2 }}>
-            {acc.name}
-          </p>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            <span style={{ fontSize: "0.6rem", color: "var(--gold)", opacity: 0.8 }}>{acc.price} DH</span>
-            {isBundleGift && (
-              <span style={{
-                fontSize: "0.44rem", backgroundColor: "rgba(185,154,91,0.14)", color: "var(--gold)",
-                padding: "1px 6px", borderRadius: 4, letterSpacing: "0.08em",
-              }}>
-                × 1 FREE WITH BUNDLE
-              </span>
-            )}
-          </div>
-        </div>
-
-        <MiniStepper value={qty} onChange={onChange} />
-      </div>
-
-      {zoomed && showImg && createPortal(
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={acc.name}
-          onClick={() => setZoomed(false)}
-          style={{
-            position: "fixed", inset: 0, zIndex: 9999,
-            backgroundColor: "rgba(0,0,0,0.92)",
-            display: "flex", flexDirection: "column",
-            alignItems: "center", justifyContent: "center",
-            padding: "clamp(1rem,5vw,2.5rem)",
-            cursor: "zoom-out",
-          }}
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.88 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
-            onClick={(e) => e.stopPropagation()}
-            style={{ position: "relative", cursor: "default" }}
-          >
-            <button
-              type="button"
-              onClick={() => setZoomed(false)}
-              style={{
-                position: "absolute", top: -14, right: -14,
-                width: 32, height: 32, borderRadius: "50%",
-                border: "1px solid rgba(185,154,91,0.35)",
-                backgroundColor: "rgba(5,5,4,0.95)",
-                color: "rgba(185,154,91,0.85)",
-                fontSize: "1rem", lineHeight: 1,
-                display: "flex", alignItems: "center", justifyContent: "center",
-                cursor: "pointer", zIndex: 1,
-              }}
-            >
-              ✕
-            </button>
-            <img
-              src={acc.image!}
-              alt={acc.name}
-              style={{
-                display: "block",
-                maxWidth: "min(88vw, 460px)",
-                maxHeight: "72vh",
-                objectFit: "contain",
-                borderRadius: 16,
-                border: "1px solid rgba(185,154,91,0.28)",
-                boxShadow: "0 32px 80px rgba(0,0,0,0.75), 0 0 0 1px rgba(185,154,91,0.06)",
-              }}
-            />
-            <p style={{
-              textAlign: "center",
-              color: "rgba(185,154,91,0.65)",
-              fontSize: "0.62rem", letterSpacing: "0.2em",
-              textTransform: "uppercase", marginTop: "1.1rem",
-            }}>
-              {acc.name}
-            </p>
-          </motion.div>
-        </div>,
-        document.body,
-      )}
-    </>
-  );
-}
-
-/* ── KatanaRow — dragon product row inside the flat list ── */
-function KatanaRow({
-  dragonSlug, imgSrc, qty, onQtyChange, unit, isLast,
-}: {
-  dragonSlug: "black-dragon" | "white-dragon";
-  imgSrc: string | null;
   qty: number;
-  onQtyChange: (n: number) => void;
-  unit: number;
-  isLast: boolean;
-}) {
-  const names = KATANA_NAMES[dragonSlug];
-  return (
-    <div style={{
-      display: "flex", alignItems: "center", gap: "0.75rem",
-      padding: "0.9rem 0",
-      borderBottom: isLast ? "none" : "1px solid rgba(185,154,91,0.10)",
-    }}>
-      {/* Thumbnail */}
-      <div style={{
-        width: 52, height: 52, borderRadius: 10, flexShrink: 0, overflow: "hidden",
-        background: dragonSlug === "black-dragon"
-          ? "linear-gradient(135deg,#0d0d0d,#1a1206)"
-          : "linear-gradient(135deg,#f7f2e8,#efe6d7)",
-        border: `1px solid ${dragonSlug === "black-dragon" ? "rgba(185,154,91,0.28)" : "rgba(185,154,91,0.35)"}`,
-        display: "flex", alignItems: "center", justifyContent: "center",
-      }}>
-        {imgSrc ? (
-          <img src={imgSrc} alt={names.en} style={{ width: "100%", height: "100%", objectFit: "contain", padding: 4 }} />
-        ) : (
-          <span style={{ fontSize: "1.3rem", lineHeight: 1 }}>⚔️</span>
-        )}
-      </div>
-
-      {/* Name + price */}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ fontSize: "0.44rem", letterSpacing: "0.22em", color: "var(--gold)", opacity: 0.6, marginBottom: 1 }}>
-          {names.ja}
-        </p>
-        <p className="font-heading" style={{ fontSize: "0.9rem", letterSpacing: "0.08em", color: "var(--text)", lineHeight: 1.1 }}>
-          {names.en}
-        </p>
-        <p style={{ fontSize: "0.58rem", color: "var(--text-muted)", opacity: 0.5, marginTop: 2 }}>
-          {fmt(unit)} DH / unit
-        </p>
-      </div>
-
-      {/* Stepper + subtotal */}
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
-        <MiniStepper value={qty} onChange={onQtyChange} />
-        <AnimatePresence mode="wait">
-          {qty > 0 && (
-            <motion.p key={qty * unit}
-              initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-              transition={{ duration: 0.15 }}
-              style={{ fontSize: "0.7rem", color: "var(--gold)", textAlign: "right", lineHeight: 1 }}
-            >
-              {fmt(unit * qty)} DH
-            </motion.p>
-          )}
-        </AnimatePresence>
-      </div>
-    </div>
-  );
 }
-
-/* ─── main component ──────────────────────────────────────────── */
 
 interface Props {
-  initialSlug:      string | null;
-  initialQty:       number;
-  wcBlack:          WCProduct | null;
-  wcWhite:          WCProduct | null;
-  initialBlackQty?: number | null;
-  initialWhiteQty?: number | null;
+  /** slug → current price in DH (server, from WooCommerce) */
+  prices: Record<string, number>;
+  accessories: AccessoryProduct[];
+  /** Items from legacy ?product= / ?black=&white= links */
+  prefill: PrefillItem[];
 }
 
-export default function CheckoutClient({ initialSlug, initialQty, wcBlack, wcWhite, initialBlackQty, initialWhiteQty }: Props) {
-  const router     = useRouter();
-  const { theme }  = useTheme();
-  const { clearCart } = useCart();
-  const isBlack    = theme === "black-dragon";
+type Errors = Partial<Record<"fullName" | "phone" | "city" | "address" | "cart", string>>;
 
-  /* ── Katana quantities — cart params (?black=N&white=N) take priority over legacy ?product=slug&qty=N ── */
-  const [blackQty, setBlackQty] = useState(
-    initialBlackQty != null ? initialBlackQty : initialSlug === "black-dragon" ? initialQty : 0,
-  );
-  const [whiteQty, setWhiteQty] = useState(
-    initialWhiteQty != null ? initialWhiteQty : initialSlug === "white-dragon" ? initialQty : 0,
-  );
+const ADMIN_GRAPHQL = "https://admin.nakamastore.ma/graphql";
 
-  /* ── Accessory data ── */
-  const [accs, setAccs] = useState<AccItem[]>(INIT_ACCS);
+export default function CheckoutClient({ prices, accessories: initialAccs, prefill }: Props) {
+  const router = useRouter();
+  const { items, hydrated, addToCart, updateQty, clearCart } = useCart();
 
-  /* ── Accessory quantities — always start at 0 ── */
-  const [accQtys, setAccQtys] = useState<Record<string, number>>({
-    "display-stand":       0,
-    "double-display-stand": 0,
-    "wall-mount":          0,
-  });
-  const setAccQty = useCallback((slug: string, qty: number) => {
-    setAccQtys((prev) => ({ ...prev, [slug]: Math.max(0, Math.min(20, qty)) }));
-  }, []);
-
-  /* ── Dragon images (client-side — Hostinger loopback block) ── */
-  const [clientBlackImg, setClientBlackImg] = useState<string | null>(null);
-  const [clientWhiteImg, setClientWhiteImg] = useState<string | null>(null);
-
+  /* ── Legacy deep-link prefill (once the saved cart is loaded) ── */
+  const prefilled = useRef(false);
   useEffect(() => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
+    if (!hydrated || prefilled.current) return;
+    prefilled.current = true;
+    for (const p of prefill) {
+      if (!items.some((i) => i.slug === p.slug)) addToCart({ ...p, nameAr: "", nameJa: "" });
+    }
+  }, [hydrated, prefill, items, addToCart]);
 
-    type WPNode = {
-      databaseId: number;
-      slug: string;
-      name: string;
-      image?: { sourceUrl?: string } | null;
-      price?: string;
-    };
-
-    fetch("https://admin.nakamastore.ma/graphql", {
-      method:  "POST",
+  /* ── Accessories: server list, refreshed in the browser (Hostinger blocks some server→admin requests) ── */
+  const [allAccs, setAccs] = useState<AccessoryProduct[]>(initialAccs);
+  // 0-priced items (e.g. gift cards used for the bundle) are not sold on their own
+  const accs = useMemo(() => allAccs.filter((a) => a.price > 0), [allAccs]);
+  const [accQty, setAccQty] = useState<Record<string, number>>({});
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    fetch(ADMIN_GRAPHQL, {
+      method: "POST",
       headers: { "Content-Type": "application/json" },
-      signal:  controller.signal,
+      signal: ctrl.signal,
       body: JSON.stringify({
-        query: `{
-          cat:  products(first:100, where:{category:"accessories", status:"publish"}) {
-            nodes { databaseId slug name image{sourceUrl} ...on SimpleProduct{price} ...on VariableProduct{price} }
-          }
-          bd:   product(id:"black-dragon",  idType:SLUG){ image{sourceUrl} }
-          wd:   product(id:"white-dragon",  idType:SLUG){ image{sourceUrl} }
-        }`,
+        query: `{ products(first:50, where:{category:"accessories", status:"publish"}) {
+          nodes { databaseId slug name image{sourceUrl} ...on SimpleProduct{price} ...on VariableProduct{price} } } }`,
       }),
     })
       .then((r) => r.json())
       .then((d) => {
-        clearTimeout(timer);
-        const dt = d?.data ?? {};
-        const catNodes: WPNode[] = dt.cat?.nodes ?? [];
-
-        setClientBlackImg(dt.bd?.image?.sourceUrl ?? null);
-        setClientWhiteImg(dt.wd?.image?.sourceUrl ?? null);
-
-        // Every product WordPress reports in the "accessories" category is shown —
-        // no fixed slug list, so newly created products appear without a code change.
-        // Known accessories keep their historical display order; anything new is appended.
-        if (catNodes.length) {
-          const PRIORITY = INIT_ACCS.map((a) => a.slug);
-          const sorted = [...catNodes].sort((a, b) => {
-            const ai = PRIORITY.indexOf(a.slug);
-            const bi = PRIORITY.indexOf(b.slug);
-            if (ai === -1 && bi === -1) return 0;
-            if (ai === -1) return 1;
-            if (bi === -1) return -1;
-            return ai - bi;
-          });
-
-          setAccs(
-            sorted.map((n) => {
-              const fallback = INIT_ACCS.find((a) => a.slug === n.slug);
-              return {
-                databaseId: n.databaseId || fallback?.databaseId || 0,
-                slug:       n.slug,
-                name:       n.name || fallback?.name || n.slug,
-                price:      parseInt(formatPrice(n.price) ?? "0", 10) || fallback?.price || 0,
-                image:      n.image?.sourceUrl ?? fallback?.image ?? null,
-              };
-            }),
-          );
-        }
+        type Node = { databaseId: number; slug: string; name: string; image?: { sourceUrl?: string } | null; price?: string | null };
+        const nodes: Node[] = d?.data?.products?.nodes ?? [];
+        if (!nodes.length) return;
+        setAccs(
+          nodes.map((n) => ({
+            databaseId: n.databaseId,
+            slug: n.slug,
+            name: n.name,
+            price: parseInt((formatPrice(n.price) ?? "").replace(/[^0-9]/g, ""), 10) || initialAccs.find((a) => a.slug === n.slug)?.price || 0,
+            image: n.image?.sourceUrl ?? null,
+          })),
+        );
       })
-      .catch(() => clearTimeout(timer));
+      .catch(() => {})
+      .finally(() => clearTimeout(timer));
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [initialAccs]);
 
-    return () => { clearTimeout(timer); controller.abort(); };
-  }, []);
+  /* ── Totals (server prices win over prices stored in the cart) ── */
+  const lines = useMemo(() => items.map((i) => ({ ...i, unit: prices[i.slug] ?? i.price })), [items, prices]);
+  const katanaTotal = lines.reduce((s, l) => s + l.unit * l.qty, 0);
+  const accTotal = accs.reduce((s, a) => s + a.price * (accQty[a.slug] ?? 0), 0);
+  const total = katanaTotal + accTotal;
+  const hasGift = BUNDLE_RULE.requires.every((s) => items.some((i) => i.slug === s));
 
-  /* ── Prices ── */
-  const blackUnit = parsePrice(wcBlack?.price);
-  const whiteUnit = parsePrice(wcWhite?.price);
+  /* ── Form ── */
+  const [form, setForm] = useState({ fullName: "", phone: "", city: "", address: "" });
+  const [errors, setErrors] = useState<Errors>({});
+  const [loading, setLoading] = useState(false);
+  const [apiErr, setApiErr] = useState("");
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  /* ── Bundle & free gift: Black + White → Double Display Stand free ── */
-  const hasBundle = blackQty >= 1 && whiteQty >= 1;
-  const freeGiftAcc = useMemo<AccItem | null>(
-    () => (hasBundle ? (accs.find((a) => a.slug === "double-display-stand") ?? null) : null),
-    [hasBundle, accs],
-  );
-
-  /* ── Totals ── */
-  const katanaTotal = blackQty * blackUnit + whiteQty * whiteUnit;
-  const accTotal = useMemo(
-    () => accs.reduce((sum, a) => sum + a.price * (accQtys[a.slug] ?? 0), 0),
-    [accs, accQtys],
-  );
-  const grandTotal = katanaTotal + accTotal;
-
-  /* ── Form state ── */
-  const [fullName, setFullName] = useState("");
-  const [phone,    setPhone]    = useState("");
-  const [city,     setCity]     = useState("");
-  const [address,  setAddress]  = useState("");
-  const [errors,   setErrors]   = useState<Record<string, string>>({});
-  const [loading,  setLoading]  = useState(false);
-  const [apiErr,   setApiErr]   = useState("");
-
-  function validate() {
-    const e: Record<string, string> = {};
-    if (fullName.trim().length < 2) e.fullName = "Required.";
-    if (phone.trim().length < 9)    e.phone    = "Enter a valid number.";
-    if (city.trim().length < 2)     e.city     = "Required.";
-    if (address.trim().length < 5)  e.address  = "Enter your full address.";
-    if (blackQty + whiteQty < 1)    e.katana   = "Please select at least one katana before confirming your order.";
+  function validate(): boolean {
+    const e: Errors = {};
+    if (form.fullName.trim().length < 2) e.fullName = "Please enter your full name.";
+    if (!/^[0-9+\s\-()]{9,25}$/.test(form.phone.trim())) e.phone = "Please enter a valid phone number.";
+    if (form.city.trim().length < 2) e.city = "Please enter your city.";
+    if (form.address.trim().length < 5) e.address = "Please enter your full address.";
+    if (!items.length) e.cart = "Your cart is empty.";
     setErrors(e);
-    return !Object.keys(e).length;
+    return Object.keys(e).length === 0;
   }
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  async function submit(ev: React.FormEvent) {
+    ev.preventDefault();
     if (!validate()) return;
-    setLoading(true); setApiErr("");
+    setLoading(true);
+    setApiErr("");
 
-    const accessoriesPayload = accs
-      .filter((a) => (accQtys[a.slug] ?? 0) > 0)
-      .map((a) => ({ slug: a.slug, databaseId: a.databaseId, quantity: accQtys[a.slug] }));
+    const orderItems = [
+      ...items.map((i) => ({ slug: i.slug, quantity: i.qty })),
+      ...accs.filter((a) => (accQty[a.slug] ?? 0) > 0).map((a) => ({ slug: a.slug, quantity: accQty[a.slug] })),
+    ];
 
     try {
-      const res  = await fetch("/api/order", {
-        method:  "POST",
+      const res = await fetch("/api/order", {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body:    JSON.stringify({
-          fullName, phone, city, address,
-          blackQty, whiteQty,
-          accessories:          accessoriesPayload,
-          hasBundle,
-          bundleGiftDatabaseId: hasBundle && freeGiftAcc ? freeGiftAcc.databaseId : null,
-        }),
+        body: JSON.stringify({ ...form, items: orderItems }),
       });
       const data = await res.json();
-      if (!res.ok || !data.success) { setApiErr(data.error ?? "Something went wrong."); return; }
-
+      if (!res.ok || !data.success) {
+        setApiErr(data.error ?? "Something went wrong. Please try again or order on WhatsApp.");
+        return;
+      }
       try {
-        sessionStorage.setItem("nakama-last-order", JSON.stringify({
-          orderId: data.orderId, name: fullName,
-          blackQty, whiteQty, blackUnit, whiteUnit,
-          accessories: accs
-            .filter((a) => (accQtys[a.slug] ?? 0) > 0)
-            .map((a) => ({ name: a.name, quantity: accQtys[a.slug], price: a.price })),
-          hasBundle, grandTotal,
-        }));
-      } catch { /* sessionStorage unavailable */ }
-
+        sessionStorage.setItem(
+          "nakama-last-order",
+          JSON.stringify({
+            orderId: data.orderId,
+            name: form.fullName,
+            items: [
+              ...lines.map((l) => ({ name: l.name, quantity: l.qty, price: l.unit })),
+              ...accs.filter((a) => (accQty[a.slug] ?? 0) > 0).map((a) => ({ name: a.name, quantity: accQty[a.slug], price: a.price })),
+            ],
+            gift: data.gift ?? null,
+            total,
+          }),
+        );
+      } catch {}
       clearCart();
-      router.push(`/thank-you?orderId=${data.orderId}&name=${encodeURIComponent(fullName)}`);
+      router.push(`/thank-you?orderId=${encodeURIComponent(String(data.orderId))}&name=${encodeURIComponent(form.fullName)}`);
     } catch {
-      setApiErr("Network error. Please try again.");
+      setApiErr("Network error. Please check your connection and try again.");
     } finally {
       setLoading(false);
     }
   }
 
-  /* ── Design tokens ── */
-  const bg        = isBlack ? "#050505"             : "#F7F2E8";
-  const cardBg    = isBlack ? "rgba(18,18,18,0.95)" : "rgba(255,252,245,0.96)";
-  const innerCard = isBlack ? "rgba(10,10,8,0.9)"   : "rgba(240,234,218,0.65)";
-  const cardBorder = "rgba(185,154,91,0.22)";
-  const divider    = "rgba(185,154,91,0.12)";
-  const summaryBg  = isBlack ? "rgba(185,154,91,0.06)" : "rgba(185,154,91,0.09)";
-
-  const deliveryItems = [
-    { Icon: Truck,       label: "Livraison gratuite partout au Maroc" },
-    { Icon: Package,     label: "Emballage sécurisé et premium" },
-    { Icon: Phone,       label: "Notre équipe vous appellera pour confirmer la commande" },
-  ];
+  /* ── Empty cart (after hydration) ── */
+  if (hydrated && items.length === 0 && prefill.length === 0) {
+    return (
+      <>
+        <PageHero title="Checkout" kanji="注文" size="sm" />
+        <div className="nk-card mx-auto mb-20 max-w-lg px-6 py-14 text-center">
+          <ShoppingCart className="mx-auto size-10 text-[var(--blood)]" strokeWidth={1.4} />
+          <h2 className="nk-display mt-4 text-2xl">Nothing to check out</h2>
+          <p className="mx-auto mt-3 max-w-[36ch] text-white/60">Your cart is empty. Choose your katana first.</p>
+          <Link href="/catalogue" className="btn-blood mt-7">
+            Explore the collection
+            <ArrowRight className="size-4" />
+          </Link>
+        </div>
+      </>
+    );
+  }
 
   return (
-    <div style={{ minHeight: "100svh", backgroundColor: bg, transition: "background .4s", paddingTop: "76px" }}>
-      <div style={{ maxWidth: 1160, margin: "0 auto", padding: "clamp(1.5rem,4vh,3rem) clamp(1rem,4vw,2rem)" }}>
-        <form onSubmit={submit} noValidate>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "1.5rem" }}
-            className="lg:grid-cols-[1fr_360px]">
+    <>
+      <PageHero title="Checkout" kanji="注文" size="sm" kicker="Cash on delivery · Free shipping" />
 
-            {/* ════════════ LEFT ════════════ */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55 }}
-              style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
-            >
+      <form onSubmit={submit} noValidate className="mx-auto grid max-w-6xl gap-8 px-4 pb-20 md:px-8 lg:grid-cols-[1fr_400px]">
+        <div className="flex flex-col gap-8">
+          {/* Delivery details */}
+          <section className="nk-card p-5 md:p-7" aria-labelledby="delivery-h">
+            <h2 id="delivery-h" className="nk-display text-xl md:text-2xl">
+              Delivery details
+            </h2>
+            <p className="mt-1 text-sm text-white/55">We&apos;ll call you to confirm before shipping.</p>
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+              <Field label="Full name" icon={User} value={form.fullName} onChange={set("fullName")} error={errors.fullName} autoComplete="name" placeholder="Your full name" />
+              <Field label="Phone (WhatsApp)" icon={Phone} type="tel" inputMode="tel" value={form.phone} onChange={set("phone")} error={errors.phone} autoComplete="tel" placeholder="06 XX XX XX XX" />
+              <Field label="City" icon={Building2} value={form.city} onChange={set("city")} error={errors.city} autoComplete="address-level2" placeholder="Casablanca, Rabat, Marrakech…" />
+              <Field label="Address" icon={MapPin} value={form.address} onChange={set("address")} error={errors.address} autoComplete="street-address" placeholder="Street, building, apartment" />
+            </div>
+          </section>
 
-              {/* Contact + Delivery */}
-              <div style={{
-                borderRadius: 18, border: `1px solid ${cardBorder}`,
-                backgroundColor: cardBg, backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
-                overflow: "hidden",
-              }}>
-                <div style={{ padding: "1.75rem 1.75rem 1.5rem" }}>
-                  <SectionLabel>CONTACT INFORMATION</SectionLabel>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}
-                    className="sm:grid-cols-2 grid-cols-1">
-                    <FormField label="Full Name"    Icon={User}  value={fullName} onChange={setFullName} error={errors.fullName} placeholder="Enter your full name"            autoComplete="name" />
-                    <FormField label="Phone Number" Icon={Phone} value={phone}    onChange={setPhone}    error={errors.phone}    placeholder="+212 6XX XXX XXX" autoComplete="tel" type="tel" />
+          {/* Accessories upsell */}
+          {accs.length > 0 && (
+            <section className="nk-card p-5 md:p-7" aria-labelledby="acc-h">
+              <h2 id="acc-h" className="nk-display text-xl md:text-2xl">
+                Complete your display
+              </h2>
+              <p className="mt-1 text-sm text-white/55">Stands and mounts made for your katana.</p>
+              <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+                {accs.map((a) => {
+                  const q = accQty[a.slug] ?? 0;
+                  const isGift = hasGift && a.slug === BUNDLE_RULE.giftSlug;
+                  return (
+                    <li key={a.slug} className={`flex items-center gap-3 rounded-xl border p-3 transition ${q > 0 ? "border-[var(--blood)]/60 bg-[var(--blood)]/[0.06]" : "border-white/10 bg-white/[0.02]"}`}>
+                      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-black">
+                        {a.image ? <Image src={a.image} alt="" fill sizes="64px" className="object-cover" /> : <Gift className="m-auto mt-5 size-6 text-white/30" />}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="line-clamp-2 text-sm font-medium leading-snug text-[#F4F1EA]">{a.name}</p>
+                        <p className="text-sm text-white/55">{isGift ? <span className="font-semibold text-[#4ade80]">1 free with your Dragons</span> : `${a.price} DH`}</p>
+                      </div>
+                      <QtyStepper size="sm" min={0} value={q} onChange={(v) => setAccQty((s) => ({ ...s, [a.slug]: v }))} label={`Quantity of ${a.name}`} />
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+        </div>
+
+        {/* Summary */}
+        <aside className="nk-card h-fit p-5 md:p-6 lg:sticky lg:top-24" aria-label="Order summary">
+          <h2 className="nk-display text-xl">Your order</h2>
+          {errors.cart && <p className="mt-3 text-sm text-[#ff5a63]">{errors.cart}</p>}
+
+          <ul className="mt-5 flex flex-col gap-4">
+            {lines.map((l) => (
+              <li key={l.slug} className="flex gap-3">
+                <div className="relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-lg bg-black">
+                  {l.image && <Image src={l.image} alt="" fill sizes="80px" className="object-contain p-1" />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-[#F4F1EA]">{l.name}</p>
+                  <div className="mt-1.5 flex items-center justify-between gap-2">
+                    <QtyStepper size="sm" value={l.qty} min={0} onChange={(v) => updateQty(l.slug, v)} label={`Quantity of ${l.name}`} />
+                    <span className="text-sm font-semibold text-[#F4F1EA]">{l.unit * l.qty} DH</span>
                   </div>
                 </div>
+              </li>
+            ))}
+          </ul>
 
-                <div style={{ height: 1, backgroundColor: divider, margin: "0 1.75rem" }} />
-
-                <div style={{ padding: "1.5rem 1.75rem 1.75rem" }}>
-                  <SectionLabel>DELIVERY INFORMATION</SectionLabel>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}
-                    className="sm:grid-cols-2 grid-cols-1">
-                    <FormField label="City"             Icon={Building2} value={city}    onChange={setCity}    error={errors.city}    placeholder="Enter your city"               autoComplete="address-level2" />
-                    <FormField label="Delivery Address" Icon={MapPin}    value={address} onChange={setAddress} error={errors.address} placeholder="123 Rue Example, Appt 4" autoComplete="street-address" />
-                  </div>
-                </div>
+          <dl className="mt-6 space-y-2.5 border-t border-white/10 pt-5 text-sm">
+            <div className="flex justify-between text-white/70">
+              <dt>Katanas</dt>
+              <dd className="text-[#F4F1EA]">{katanaTotal} DH</dd>
+            </div>
+            {accTotal > 0 && (
+              <div className="flex justify-between text-white/70">
+                <dt>Accessories</dt>
+                <dd className="text-[#F4F1EA]">{accTotal} DH</dd>
               </div>
+            )}
+            <AnimatePresence>
+              {hasGift && (
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="flex justify-between text-white/70">
+                  <dt className="flex items-center gap-1.5">
+                    <Gift className="size-4 text-[var(--blood)]" /> {BUNDLE_RULE.giftName}
+                  </dt>
+                  <dd className="font-semibold text-[#4ade80]">Free gift</dd>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <div className="flex justify-between text-white/70">
+              <dt>Shipping</dt>
+              <dd className="font-semibold text-[#4ade80]">Free</dd>
+            </div>
+            <div className="flex items-baseline justify-between border-t border-white/10 pt-4">
+              <dt className="font-semibold text-[#F4F1EA]">Total to pay on delivery</dt>
+              <dd className="text-2xl font-bold text-[#F4F1EA]">{total} DH</dd>
+            </div>
+          </dl>
 
-              {/* Flat product list */}
-              <div style={{
-                borderRadius: 18, border: `1px solid ${cardBorder}`,
-                backgroundColor: cardBg, backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
-                padding: "1.5rem 1.75rem",
-              }}>
-                <SectionLabel>YOUR ORDER</SectionLabel>
-                <p style={{ fontSize: "0.68rem", color: "var(--text-muted)", opacity: 0.6, lineHeight: 1.6, marginTop: -8, marginBottom: "1.25rem" }}>
-                  Adjust quantities as needed. Accessories start at 0.
-                </p>
+          {apiErr && (
+            <p role="alert" className="mt-4 rounded-lg border border-[var(--blood)]/40 bg-[var(--blood)]/10 p-3 text-sm text-[#ffb3b8]">
+              {apiErr}
+            </p>
+          )}
 
-                <div style={{
-                  borderRadius: 14, border: `1px solid ${cardBorder}`,
-                  backgroundColor: innerCard, padding: "0.25rem 1.25rem",
-                }}>
-                  {/* Katana rows */}
-                  <KatanaRow
-                    dragonSlug="black-dragon"
-                    imgSrc={wcBlack?.image?.sourceUrl ?? clientBlackImg}
-                    qty={blackQty}
-                    onQtyChange={setBlackQty}
-                    unit={blackUnit}
-                    isLast={false}
-                  />
-                  <KatanaRow
-                    dragonSlug="white-dragon"
-                    imgSrc={wcWhite?.image?.sourceUrl ?? clientWhiteImg}
-                    qty={whiteQty}
-                    onQtyChange={setWhiteQty}
-                    unit={whiteUnit}
-                    isLast={false}
-                  />
-
-                  {/* Divider + accessories label */}
-                  <div style={{ height: 1, backgroundColor: "rgba(185,154,91,0.14)", margin: "0.2rem 0" }} />
-                  <p style={{ fontSize: "0.44rem", letterSpacing: "0.3em", textTransform: "uppercase", color: "var(--gold)", opacity: 0.55, padding: "0.6rem 0 0.1rem" }}>
-                    ACCESSORIES — OPTIONAL
-                  </p>
-
-                  {/* Accessory rows */}
-                  {accs.map((acc, i) => (
-                    <AccessoryRow
-                      key={acc.slug}
-                      acc={acc}
-                      qty={accQtys[acc.slug] ?? 0}
-                      onChange={(q) => setAccQty(acc.slug, q)}
-                      isBundleGift={freeGiftAcc?.slug === acc.slug}
-                      isBlack={isBlack}
-                      isLast={i === accs.length - 1}
-                    />
-                  ))}
-                </div>
-
-                {/* Bundle banner */}
-                <AnimatePresence>
-                  {hasBundle && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3 }}
-                      style={{
-                        marginTop: "1rem", overflow: "hidden", borderRadius: 10,
-                        border: "1px solid rgba(185,154,91,0.4)",
-                        backgroundColor: "rgba(185,154,91,0.08)",
-                        padding: "0.85rem 1rem",
-                        display: "flex", alignItems: "flex-start", gap: 10,
-                      }}
-                    >
-                      <Gift size={15} strokeWidth={1.5} style={{ color: "var(--gold)", flexShrink: 0, marginTop: 1 }} />
-                      <p style={{ fontSize: "0.68rem", color: "var(--gold)", lineHeight: 1.6 }}>
-                        <strong>Bundle deal!</strong> Black + White Dragon — Double Display Stand offered <strong>FREE</strong>.
-                      </p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                {errors.katana && (
-                  <p style={{ fontSize: "0.62rem", color: "#ef4444", marginTop: "0.85rem" }}>
-                    {errors.katana}
-                  </p>
-                )}
-              </div>
-
-              {/* CTA card */}
-              <div style={{
-                borderRadius: 18, border: `1px solid ${cardBorder}`,
-                backgroundColor: cardBg, backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
-                padding: "1.5rem 1.75rem",
-              }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "1.25rem" }}>
-                  <span style={{ fontSize: "0.5rem", letterSpacing: "0.28em", textTransform: "uppercase", color: "var(--gold)", opacity: 0.72 }}>
-                    ORDER TOTAL
-                  </span>
-                  <div style={{ display: "flex", alignItems: "baseline", gap: 5 }}>
-                    <AnimatePresence mode="wait">
-                      <motion.span key={grandTotal}
-                        initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                        transition={{ duration: 0.18 }}
-                        className="font-heading"
-                        style={{ fontSize: "2rem", color: "var(--text)", lineHeight: 1 }}
-                      >
-                        {fmt(grandTotal)}
-                      </motion.span>
-                    </AnimatePresence>
-                    <span style={{ color: "var(--gold)", fontSize: "0.6rem", letterSpacing: "0.18em" }}>DH</span>
-                  </div>
-                </div>
-
-                {apiErr && (
-                  <p style={{
-                    fontSize: "0.7rem", color: "#ef4444", marginBottom: "1rem",
-                    padding: "0.6rem 0.9rem", borderRadius: 8,
-                    border: "1px solid rgba(239,68,68,0.24)", backgroundColor: "rgba(239,68,68,0.06)",
-                  }}>
-                    {apiErr}
-                  </p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  style={{
-                    width: "100%", height: 54, borderRadius: 12, border: "none",
-                    backgroundColor: loading ? "rgba(185,154,91,0.5)" : "var(--gold)",
-                    color: "var(--bg)", fontSize: "0.68rem", letterSpacing: "0.24em",
-                    textTransform: "uppercase", fontWeight: 700,
-                    cursor: loading ? "default" : "pointer",
-                    display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
-                    transition: "filter .25s", fontFamily: "var(--font-inter, sans-serif)",
-                    boxShadow: loading ? "none" : "0 4px 24px rgba(185,154,91,0.24)",
-                  }}
-                  onMouseEnter={(e) => { if (!loading) (e.currentTarget as HTMLElement).style.filter = "brightness(1.1)"; }}
-                  onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.filter = ""; }}
-                >
-                  {loading
-                    ? <><Loader2 size={17} strokeWidth={2} className="animate-spin" /> PLACING ORDER…</>
-                    : <>CONFIRM ORDER →</>}
-                </button>
-
-                <div style={{ display: "flex", justifyContent: "center", gap: "1.5rem", marginTop: "1rem", flexWrap: "wrap" }}>
-                  {([
-                    [ShieldCheck, "Secure"],
-                    [Truck,       "Free delivery"],
-                    [Package,     "Packaged safely"],
-                  ] as [React.ElementType, string][]).map(([Icon, label]) => (
-                    <div key={label} style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                      <Icon size={11} strokeWidth={1.5} style={{ color: "var(--gold)", opacity: 0.45 }} />
-                      <span style={{ fontSize: "0.58rem", color: "var(--text-muted)", opacity: 0.55 }}>{label}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-
-            {/* ════════════ RIGHT ════════════ */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.1 }}
-              style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
-            >
-
-              {/* Order Summary */}
-              <div style={{
-                borderRadius: 16, border: `1px solid ${cardBorder}`,
-                backgroundColor: cardBg, backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
-                padding: "1.25rem 1.5rem",
-              }}>
-                <SectionLabel>ORDER SUMMARY</SectionLabel>
-
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem", marginBottom: "0.85rem" }}>
-                  {blackQty > 0 && (
-                    <SummaryRow label={`Black Dragon × ${blackQty}`} value={`${fmt(blackUnit * blackQty)} DH`} />
-                  )}
-                  {whiteQty > 0 && (
-                    <SummaryRow label={`White Dragon × ${whiteQty}`} value={`${fmt(whiteUnit * whiteQty)} DH`} />
-                  )}
-
-                  {accs.map((a) => {
-                    const q = accQtys[a.slug] ?? 0;
-                    if (q === 0) return null;
-                    return (
-                      <SummaryRow key={a.slug} label={`${a.name} × ${q}`} value={`${fmt(a.price * q)} DH`} />
-                    );
-                  })}
-
-                  <AnimatePresence>
-                    {hasBundle && freeGiftAcc && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.25 }}
-                        style={{ overflow: "hidden" }}
-                      >
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                          <span style={{ color: "var(--text-muted)", fontSize: "0.72rem" }}>
-                            Double Display Stand × 1
-                          </span>
-                          <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-                            <span style={{ fontSize: "0.72rem", color: "var(--text-muted)", textDecoration: "line-through", opacity: 0.4 }}>99 DH</span>
-                            <span style={{ fontSize: "0.52rem", color: "var(--gold)", backgroundColor: "rgba(185,154,91,0.12)", padding: "1px 6px", borderRadius: 4, letterSpacing: "0.06em" }}>
-                              FREE
-                            </span>
-                          </div>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-
-                  <SummaryRow label="Delivery"      value="FREE"         valueStyle={{ color: "var(--gold)", fontWeight: 600 }} />
-                  <SummaryRow label="Delivery time" value="24H – 48H"    valueStyle={{ color: "var(--text-muted)", opacity: 0.7 }} />
-                </div>
-
-                <div style={{ height: 1, backgroundColor: divider, marginBottom: "0.85rem" }} />
-
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                  <span style={{ color: "var(--gold)", fontSize: "0.52rem", letterSpacing: "0.22em", textTransform: "uppercase" }}>
-                    TOTAL
-                  </span>
-                  <div style={{ display: "flex", alignItems: "baseline", gap: 5 }}>
-                    <AnimatePresence mode="wait">
-                      <motion.span key={grandTotal}
-                        initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-                        transition={{ duration: 0.18 }}
-                        className="font-heading"
-                        style={{ fontSize: "1.9rem", color: "var(--text)", lineHeight: 1 }}
-                      >
-                        {fmt(grandTotal)}
-                      </motion.span>
-                    </AnimatePresence>
-                    <span style={{ color: "var(--gold)", fontSize: "0.58rem", letterSpacing: "0.2em" }}>DH</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Delivery info */}
-              <div style={{
-                borderRadius: 12, border: `1px solid ${cardBorder}`,
-                backgroundColor: summaryBg,
-                padding: "1.1rem 1.25rem",
-                display: "flex", flexDirection: "column", gap: "0.7rem",
-              }}>
-                {deliveryItems.map(({ Icon, label }) => (
-                  <div key={label} style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-                    <div style={{
-                      width: 28, height: 28, borderRadius: "50%",
-                      border: "1px solid rgba(185,154,91,0.28)",
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      flexShrink: 0, marginTop: 1,
-                    }}>
-                      <Icon size={12} strokeWidth={1.5} style={{ color: "var(--gold)" }} />
-                    </div>
-                    <span style={{ fontSize: "0.68rem", color: "var(--text-muted)", lineHeight: 1.5, marginTop: 4 }}>
-                      {label}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-            </motion.div>
-          </div>
-        </form>
-      </div>
-    </div>
+          <button type="submit" disabled={loading || !items.length} className="btn-blood mt-5 w-full disabled:cursor-not-allowed disabled:opacity-50">
+            {loading ? <Loader2 className="size-4 animate-spin" /> : <Lock className="size-4" />}
+            {loading ? "Placing order…" : "Confirm order"}
+          </button>
+          <ul className="mt-4 space-y-1.5 text-xs text-white/50">
+            <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-[var(--blood)]" /> No online payment — pay when it arrives</li>
+            <li className="flex items-center gap-2"><Truck className="size-4 text-[var(--blood)]" /> Free delivery in 24–48h across Morocco</li>
+          </ul>
+        </aside>
+      </form>
+    </>
   );
 }

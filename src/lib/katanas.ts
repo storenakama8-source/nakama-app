@@ -1,23 +1,44 @@
-import { formatPrice, type WCProduct } from "@/lib/wordpress";
+import { formatPrice, stripHtml, type WCProduct } from "@/lib/wordpress";
 import { classifyProduct } from "@/data/series";
 import type { KatanaCardData } from "@/components/product/KatanaCard";
 
 const NON_KATANA = new Set(["accessories", "uncategorized"]);
 
+export { BUNDLE_RULE } from "@/lib/bundle";
+
 export function categorySlugs(p: WCProduct): string[] {
   return p.productCategories?.nodes?.map((c) => c.slug) ?? [];
 }
 
-/** Everything except accessories (stands, wall mounts…). */
-export function isKatana(p: WCProduct): boolean {
-  const cats = categorySlugs(p);
-  return !cats.some((c) => c === "accessories");
+export function isAccessory(p: WCProduct): boolean {
+  return categorySlugs(p).includes("accessories");
 }
 
-export function toKatanaCard(p: WCProduct): KatanaCardData & { seriesSlug?: string; characterSlug?: string } {
+/** Everything except accessories (stands, wall mounts…). */
+export function isKatana(p: WCProduct): boolean {
+  return !isAccessory(p);
+}
+
+/** "1 399,00 د.م." / "<span>599</span>" → 599. null when unknown. */
+export function toAmount(raw: string | null | undefined): number | null {
+  const s = formatPrice(raw);
+  if (!s) return null;
+  const n = parseInt(s.replace(/[^0-9]/g, ""), 10);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** Active price (sale price wins), and the struck-through price when on sale. */
+export function pricing(p: WCProduct): { price: number | null; compareAt: number | null } {
+  const sale = toAmount(p.salePrice);
+  const regular = toAmount(p.regularPrice);
+  const active = sale ?? toAmount(p.price) ?? regular;
+  return { price: active, compareAt: sale && regular && regular > sale ? regular : null };
+}
+
+export type KatanaCardItem = KatanaCardData & { seriesSlug?: string; characterSlug?: string };
+
+export function toKatanaCard(p: WCProduct): KatanaCardItem {
   const { series, character } = classifyProduct(categorySlugs(p).filter((c) => !NON_KATANA.has(c)));
-  const raw = formatPrice(p.price);
-  const n = raw ? parseInt(raw.replace(/[^0-9]/g, ""), 10) : NaN;
   return {
     slug: p.slug,
     name: p.name,
@@ -25,7 +46,39 @@ export function toKatanaCard(p: WCProduct): KatanaCardData & { seriesSlug?: stri
     seriesName: series?.name,
     seriesSlug: series?.slug,
     characterSlug: character?.slug,
-    price: Number.isFinite(n) ? n : null,
+    price: pricing(p).price,
+    compareAt: pricing(p).compareAt,
     image: p.image?.sourceUrl ?? null,
+  };
+}
+
+export interface KatanaDetail extends KatanaCardItem {
+  databaseId: number;
+  gallery: string[];
+  /** Plain-text paragraphs from the WooCommerce long description */
+  description: string[];
+  summary: string;
+}
+
+/** WooCommerce HTML description → plain paragraphs (no HTML is ever injected). */
+function paragraphs(html: string | null | undefined): string[] {
+  if (!html) return [];
+  return html
+    .split(/<\/p>|<br\s*\/?>|\n{2,}/i)
+    .map((chunk) => stripHtml(chunk))
+    .filter((t) => t.length > 0);
+}
+
+export function toKatanaDetail(p: WCProduct): KatanaDetail {
+  const card = toKatanaCard(p);
+  const gallery = [p.image?.sourceUrl, ...(p.galleryImages?.nodes?.map((n) => n.sourceUrl) ?? [])].filter(
+    (u, i, a): u is string => !!u && a.indexOf(u) === i,
+  );
+  return {
+    ...card,
+    databaseId: p.databaseId,
+    gallery,
+    description: paragraphs(p.description),
+    summary: stripHtml(p.shortDescription),
   };
 }

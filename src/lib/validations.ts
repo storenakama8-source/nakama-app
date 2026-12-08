@@ -17,24 +17,31 @@ export const orderSchema = z.object({
 
 export type OrderSchema = z.infer<typeof orderSchema>;
 
-/** Checkout schema — multi-product with accessories and free-gift bundle logic */
+/**
+ * Checkout schema — the client only says WHAT and HOW MANY (by slug).
+ * Product IDs, prices and the free-gift rule are resolved on the server.
+ */
 export const checkoutSchema = z.object({
-  fullName:             z.string().min(2, "Full name is required."),
-  phone:                z.string().min(9, "Valid phone required.").regex(/^[0-9+\s\-()]+$/, "Invalid number."),
-  city:                 z.string().min(2, "City is required."),
-  address:              z.string().min(5, "Full address is required."),
-  blackQty:             z.number().int().min(0).max(20),
-  whiteQty:             z.number().int().min(0).max(20),
-  accessories:          z.array(z.object({
-    slug:        z.string(),
-    databaseId:  z.number().int(),
-    quantity:    z.number().int().min(0).max(20),
-  })).default([]),
-  hasBundle:            z.boolean().default(false),
-  bundleGiftDatabaseId: z.number().int().nullable().optional(),
-}).refine((d) => d.blackQty + d.whiteQty >= 1, {
-  message: "At least one katana is required.",
-  path:    ["blackQty"],
+  fullName: z.string().trim().min(2, "Full name is required.").max(80),
+  phone:    z.string().trim().min(9, "Valid phone required.").max(25).regex(/^[0-9+\s\-()]+$/, "Invalid number."),
+  city:     z.string().trim().min(2, "City is required.").max(60),
+  address:  z.string().trim().min(5, "Full address is required.").max(200),
+  items: z
+    .array(
+      z.object({
+        slug:     z.string().regex(/^[a-z0-9-]+$/i).max(120),
+        quantity: z.number().int().min(1).max(20),
+      }),
+    )
+    .min(1, "Your cart is empty.")
+    .max(30),
 });
 
 export type CheckoutSchema = z.infer<typeof checkoutSchema>;
+
+export const contactSchema = z.object({
+  name:    z.string().trim().min(2).max(80),
+  phone:   z.string().trim().min(9).max(25).regex(/^[0-9+\s\-()]+$/),
+  city:    z.string().trim().min(2).max(60),
+  message: z.string().trim().max(2000).optional().default(""),
+});

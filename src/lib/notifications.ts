@@ -1,44 +1,62 @@
 import nodemailer from "nodemailer";
 
+export interface OrderNotificationItem {
+  name:      string;
+  quantity:  number;
+  /** Unit price in DH, when known */
+  unitPrice?: number | null;
+}
+
 export interface OrderNotificationData {
-  orderId:    string | number;
-  fullName:   string;
-  phone:      string;
-  city:       string;
-  address:    string;
-  blackQty:   number;
-  whiteQty:   number;
-  hasBundle:  boolean;
-  accessories: { name: string; quantity: number }[];
+  orderId:   string | number;
+  fullName:  string;
+  phone:     string;
+  city:      string;
+  address:   string;
+  items:     OrderNotificationItem[];
+  /** Free gift line (e.g. "Double Display Stand"), if the order qualified */
+  gift?:     string | null;
+  /** Estimated total in DH (WooCommerce stays the source of truth) */
+  total?:    number | null;
+}
+
+/** Customer input goes into HTML email — escape it. */
+function esc(v: unknown): string {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 /* ── Gmail ─────────────────────────────────────────────────── */
 
 function buildEmailHtml(d: OrderNotificationData): string {
-  const rows: string[] = [];
-
-  if (d.blackQty > 0) rows.push(`<tr><td>Black Dragon</td><td>${d.blackQty}</td></tr>`);
-  if (d.whiteQty > 0) rows.push(`<tr><td>White Dragon</td><td>${d.whiteQty}</td></tr>`);
-  for (const acc of d.accessories) {
-    if (acc.quantity > 0) rows.push(`<tr><td>${acc.name}</td><td>${acc.quantity}</td></tr>`);
-  }
-  if (d.hasBundle) rows.push(`<tr><td>🎁 Free Gift (Double Stand)</td><td>1</td></tr>`);
+  const rows: string[] = d.items
+    .filter((i) => i.quantity > 0)
+    .map(
+      (i) =>
+        `<tr><td style="padding:6px 8px">${esc(i.name)}</td><td style="padding:6px 8px">${i.quantity}</td>` +
+        `<td style="padding:6px 8px">${i.unitPrice != null ? `${i.unitPrice * i.quantity} DH` : "—"}</td></tr>`,
+    );
+  if (d.gift) rows.push(`<tr><td style="padding:6px 8px">🎁 Free gift: ${esc(d.gift)}</td><td style="padding:6px 8px">1</td><td style="padding:6px 8px">0 DH</td></tr>`);
 
   return `
 <!DOCTYPE html>
 <html>
 <head><meta charset="utf-8" /></head>
 <body style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;color:#222">
-  <h2 style="color:#b99a5b;border-bottom:2px solid #b99a5b;padding-bottom:8px">
+  <h2 style="color:#a80e18;border-bottom:2px solid #a80e18;padding-bottom:8px">
     New Order — Nakama Store Morocco
   </h2>
-  <p><strong>Order ID:</strong> ${d.orderId}</p>
+  <p><strong>Order ID:</strong> ${esc(d.orderId)}</p>
   <h3 style="margin-top:20px">Customer</h3>
   <table style="width:100%;border-collapse:collapse">
-    <tr><td style="padding:4px 0;color:#555;width:120px">Name</td><td><strong>${d.fullName}</strong></td></tr>
-    <tr><td style="padding:4px 0;color:#555">Phone</td><td><strong>${d.phone}</strong></td></tr>
-    <tr><td style="padding:4px 0;color:#555">City</td><td>${d.city}</td></tr>
-    <tr><td style="padding:4px 0;color:#555">Address</td><td>${d.address}</td></tr>
+    <tr><td style="padding:4px 0;color:#555;width:120px">Name</td><td><strong>${esc(d.fullName)}</strong></td></tr>
+    <tr><td style="padding:4px 0;color:#555">Phone</td><td><strong>${esc(d.phone)}</strong></td></tr>
+    <tr><td style="padding:4px 0;color:#555">City</td><td>${esc(d.city)}</td></tr>
+    <tr><td style="padding:4px 0;color:#555">Address</td><td>${esc(d.address)}</td></tr>
   </table>
   <h3 style="margin-top:20px">Items Ordered</h3>
   <table style="width:100%;border-collapse:collapse;border:1px solid #eee">
@@ -46,10 +64,12 @@ function buildEmailHtml(d: OrderNotificationData): string {
       <tr style="background:#f5f5f5">
         <th style="padding:8px;text-align:left;border-bottom:1px solid #eee">Product</th>
         <th style="padding:8px;text-align:left;border-bottom:1px solid #eee">Qty</th>
+        <th style="padding:8px;text-align:left;border-bottom:1px solid #eee">Subtotal</th>
       </tr>
     </thead>
     <tbody>${rows.join("")}</tbody>
   </table>
+  ${d.total != null ? `<p style="margin-top:12px;font-size:16px"><strong>Estimated total: ${d.total} DH</strong></p>` : ""}
   <p style="margin-top:24px;font-size:13px;color:#888">
     Delivery: 24H–48H · Free delivery · Cash on delivery<br>
     Call the customer to confirm the order.
@@ -58,11 +78,17 @@ function buildEmailHtml(d: OrderNotificationData): string {
 </html>`;
 }
 
-export async function sendOrderEmail(data: OrderNotificationData): Promise<void> {
+/** Mail credentials (env first). Shared by order + contact emails. */
+function mailConfig() {
   const user     = process.env.GMAIL_USER     ?? "nakama.store.morocco@gmail.com";
   const password = process.env.GMAIL_APP_PASSWORD ?? "liyv geoi aqyj rjco";
   const to       = process.env.ORDER_RECEIVER_EMAIL ?? "nakama.store.morocco@gmail.com, storenakama8@gmail.com";
 
+  return { user, password, to };
+}
+
+export async function sendOrderEmail(data: OrderNotificationData): Promise<void> {
+  const { user, password, to } = mailConfig();
   if (!user || !password || !to) {
     console.warn("[Nakama] Email not sent — GMAIL_USER / GMAIL_APP_PASSWORD / ORDER_RECEIVER_EMAIL missing.");
     return;
@@ -105,13 +131,11 @@ export async function sendWhatsAppNotification(data: OrderNotificationData): Pro
     ``,
   ];
 
-  if (data.blackQty > 0) lines.push(`• Black Dragon x${data.blackQty}`);
-  if (data.whiteQty > 0) lines.push(`• White Dragon x${data.whiteQty}`);
-  for (const acc of data.accessories) {
-    if (acc.quantity > 0) lines.push(`• ${acc.name} x${acc.quantity}`);
+  for (const item of data.items) {
+    if (item.quantity > 0) lines.push(`• ${item.name} x${item.quantity}`);
   }
-  if (data.hasBundle) lines.push(`• 🎁 Free Gift (Double Stand) x1`);
-
+  if (data.gift) lines.push(`• 🎁 Free gift: ${data.gift} x1`);
+  if (data.total != null) lines.push(``, `Estimated total: ${data.total} DH`);
   lines.push(``, `Call customer to confirm. Free delivery. COD.`);
 
   const text = encodeURIComponent(lines.join("\n"));
@@ -121,4 +145,48 @@ export async function sendWhatsAppNotification(data: OrderNotificationData): Pro
   if (!res.ok) {
     console.error("[Nakama] CallMeBot error:", res.status, await res.text());
   }
+}
+
+
+/* ── Contact form ──────────────────────────────────────────── */
+
+export interface ContactMessageData {
+  name:    string;
+  phone:   string;
+  city:    string;
+  message: string;
+}
+
+export async function sendContactEmail(d: ContactMessageData): Promise<void> {
+  const { user, password, to } = mailConfig();
+  if (!user || !password || !to) {
+    console.warn("[Nakama] Contact email not sent — mail credentials missing.");
+    return;
+  }
+  const transporter = nodemailer.createTransport({ service: "gmail", auth: { user, pass: password } });
+  await transporter.sendMail({
+    from:    `"Nakama Store" <${user}>`,
+    to,
+    subject: `New message — ${d.name} (${d.city})`,
+    html: `
+<!DOCTYPE html><html><head><meta charset="utf-8" /></head>
+<body style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;color:#222">
+  <h2 style="color:#a80e18;border-bottom:2px solid #a80e18;padding-bottom:8px">New contact message — Nakama Store</h2>
+  <p><strong>Name:</strong> ${esc(d.name)}<br><strong>Phone:</strong> ${esc(d.phone)}<br><strong>City:</strong> ${esc(d.city)}</p>
+  <p style="white-space:pre-wrap;background:#f6f6f6;padding:12px;border-radius:6px">${esc(d.message || "(no message)")}</p>
+  <p style="font-size:13px;color:#888">Reply to the customer on WhatsApp.</p>
+</body></html>`,
+    text: `New message\nName: ${d.name}\nPhone: ${d.phone}\nCity: ${d.city}\n\n${d.message}`,
+  });
+}
+
+export async function sendContactWhatsApp(d: ContactMessageData): Promise<void> {
+  const phone  = process.env.CALLMEBOT_PHONE;
+  const apiKey = process.env.CALLMEBOT_API_KEY;
+  if (!phone || !apiKey) return;
+  const text = encodeURIComponent(
+    [`💬 New message — Nakama Store`, ``, `Name: ${d.name}`, `Phone: ${d.phone}`, `City: ${d.city}`, ``, d.message || "(no message)"].join("\n"),
+  );
+  const res = await fetch(`https://api.callmebot.com/whatsapp.php?phone=${phone}&text=${text}&apikey=${apiKey}`);
+  if (!res.ok) console.error("[Nakama] CallMeBot error:", res.status, await res.text());
 }

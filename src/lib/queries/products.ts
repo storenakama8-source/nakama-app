@@ -1,6 +1,6 @@
 export const GET_PRODUCTS = /* GraphQL */ `
   query GetProducts {
-    products(first: 20, where: { status: "publish" }) {
+    products(first: 100, where: { status: "publish" }) {
       nodes {
         id
         databaseId
