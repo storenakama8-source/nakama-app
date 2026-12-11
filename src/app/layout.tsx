@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cinzel, Cormorant_Garamond, Inter, Rakkas, Yuji_Syuku } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { CartProvider } from "@/components/providers/CartProvider";
@@ -7,42 +7,47 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { Toaster } from "sonner";
 
-const cinzel = Cinzel({
-  subsets: ["latin"],
+// Fonts are self-hosted (src/app/fonts, from Google Fonts, OFL) so the build never
+// has to download them: Hostinger's build server can't reach fonts.gstatic.com.
+const cinzel = localFont({
+  src: "./fonts/cinzel-latin.woff2",
   variable: "--font-cinzel",
   display: "swap",
-  weight: ["400", "500", "600", "700"],
+  weight: "400 700",
 });
 
-const inter = Inter({
-  subsets: ["latin"],
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
   variable: "--font-inter",
   display: "swap",
+  weight: "100 900",
 });
 
-const rakkas = Rakkas({
-  subsets: ["arabic", "latin"],
+// Arabic calligraphy (Rakkas), Arabic glyphs only: used by .arabic-kicker.
+const rakkas = localFont({
+  src: "./fonts/rakkas-arabic.woff2",
   variable: "--font-arabic-calligraphy",
   display: "swap",
-  weight: ["400"],
+  weight: "400",
+  preload: false,
 });
 
 // Mixed-case italic serif for subtitles (Cinzel has no lowercase).
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
+const cormorant = localFont({
+  src: "./fonts/cormorant-italic-latin.woff2",
   variable: "--font-serif-italic",
   display: "swap",
-  weight: ["500", "600"],
-  style: ["italic"],
+  weight: "500 600",
+  style: "italic",
 });
 
-// Brush-style Japanese face for the red 仲間 kanji. Only "latin" is listed for
-// preloading; the Japanese unicode-range chunk is fetched on demand.
-const yuji = Yuji_Syuku({
-  subsets: ["latin"],
+// Brush-style Japanese face (Yuji Syuku), subset to the kanji/kana the site shows:
+// 刀 仲間 連絡 守 感謝 匠 カート 注文. Add new characters by regenerating this file.
+const yuji = localFont({
+  src: "./fonts/yuji-syuku-kanji.woff2",
   variable: "--font-brush-jp",
   display: "swap",
-  weight: ["400"],
+  weight: "400",
   preload: false,
 });
 
