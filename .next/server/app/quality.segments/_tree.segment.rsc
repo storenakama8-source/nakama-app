@@ -1,7 +1,7 @@
-:HL["/_next/static/chunks/28o8bixcjogot.css","style"]
-:HL["/_next/static/chunks/1xxwro4wemj7y.css","style"]
-:HL["/_next/static/media/cinzel_latin-s.p.0e66kuozlk4v7.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
-:HL["/_next/static/media/cormorant_italic_latin-s.p.1pvupmngxrt5z.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
-:HL["/_next/static/media/inter_latin-s.p.27fa3ydrbgk29.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/10f6ce6d7acf197c-s.p.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/586e57b3d60ee73a-s.p.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/e18f83c737786aa7-s.p.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/css/d8b5fa9d77359530.css","style"]
+:HL["/_next/static/css/f6d70bc7a1552e47.css","style"]
 :HL["/images/redesign/land-lake.webp","image",{"fetchPriority":"high"}]
-0:{"tree":{"name":"","param":null,"prefetchHints":16,"slots":{"children":{"name":"quality","param":null,"prefetchHints":0,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":0,"slots":null}}}}},"staleTime":300,"buildId":"E_mY33-BrxhGWjnuHBxLW"}
+0:{"tree":{"name":"","param":null,"prefetchHints":16,"slots":{"children":{"name":"quality","param":null,"prefetchHints":0,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":0,"slots":null}}}}},"staleTime":300,"buildId":"9Ap7iI2HT3AX6LoJsWhfL"}

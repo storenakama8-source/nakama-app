@@ -13,7 +13,8 @@ import Field from "@/components/shared/Field";
 import QtyStepper from "@/components/shared/QtyStepper";
 import { BUNDLE_RULE } from "@/lib/bundle";
 import { SHIPPING_FEE } from "@/lib/shipping";
-import { formatPrice, type AccessoryProduct } from "@/lib/wordpress";
+import { formatPrice } from "@/lib/format";
+import type { AccessoryProduct } from "@/lib/wordpress";
 
 export interface PrefillItem {
   slug: string;
