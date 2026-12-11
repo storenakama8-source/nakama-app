@@ -3,6 +3,7 @@ import TrustBar from "@/components/sections/TrustBar";
 import SeriesGrid from "@/components/sections/SeriesGrid";
 import FeaturedKatanas from "@/components/sections/FeaturedKatanas";
 import NakamaCrew from "@/components/sections/NakamaCrew";
+import ReviewsSection from "@/components/sections/ReviewsSection";
 import { getProducts } from "@/lib/wordpress";
 import { isKatana, toKatanaCard } from "@/lib/katanas";
 
@@ -17,6 +18,7 @@ export default async function Home() {
       <TrustBar />
       <SeriesGrid />
       <FeaturedKatanas products={featured} />
+      <ReviewsSection />
       <NakamaCrew />
     </>
   );

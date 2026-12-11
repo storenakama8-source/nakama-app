@@ -2,7 +2,7 @@ import { formatPrice, stripHtml, type WCProduct } from "@/lib/wordpress";
 import { classifyProduct } from "@/data/series";
 import type { KatanaCardData } from "@/components/product/KatanaCard";
 
-const NON_KATANA = new Set(["accessories", "uncategorized"]);
+const NON_KATANA = new Set(["accessories", "uncategorized", "mystery-box"]);
 
 export { BUNDLE_RULE } from "@/lib/bundle";
 
@@ -14,9 +14,14 @@ export function isAccessory(p: WCProduct): boolean {
   return categorySlugs(p).includes("accessories");
 }
 
-/** Everything except accessories (stands, wall mounts…). */
+/** The Mystery Box has its own catalogue card, so it stays out of the katana grids. */
+export function isMysteryBox(p: WCProduct): boolean {
+  return categorySlugs(p).includes("mystery-box");
+}
+
+/** Everything except accessories (stands, wall mounts…) and the Mystery Box. */
 export function isKatana(p: WCProduct): boolean {
-  return !isAccessory(p);
+  return !isAccessory(p) && !isMysteryBox(p);
 }
 
 /** "1 399,00 د.م." / "<span>599</span>" → 599. null when unknown. */
@@ -33,6 +38,22 @@ export function pricing(p: WCProduct): { price: number | null; compareAt: number
   const regular = toAmount(p.regularPrice);
   const active = sale ?? toAmount(p.price) ?? regular;
   return { price: active, compareAt: sale && regular && regular > sale ? regular : null };
+}
+
+/** Display order of accessories (as listed by the client); unknown ones go last. */
+const ACCESSORY_ORDER = ["display-stand", "double-display-stand", "triple-katana-stand", "wall-mount"];
+
+/** Purchasable accessories (priced ones only — e.g. the gift card is excluded), in display order. */
+export function toAccessoryCards(products: WCProduct[]): KatanaCardItem[] {
+  const rank = (slug: string) => {
+    const i = ACCESSORY_ORDER.indexOf(slug);
+    return i === -1 ? ACCESSORY_ORDER.length : i;
+  };
+  return products
+    .filter(isAccessory)
+    .map(toKatanaCard)
+    .filter((a) => a.price != null)
+    .sort((a, b) => rank(a.slug) - rank(b.slug));
 }
 
 export type KatanaCardItem = KatanaCardData & { seriesSlug?: string; characterSlug?: string };

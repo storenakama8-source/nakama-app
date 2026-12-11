@@ -7,7 +7,7 @@ import TrustBar from "@/components/sections/TrustBar";
 
 export const metadata: Metadata = {
   title: "Quality & Care — Nakama Store Morocco",
-  description: "Decorative wood, lacquered detail, secure packaging and free delivery across Morocco. How to care for your katana.",
+  description: "Decorative wood, lacquered detail, secure packaging and fast delivery across Morocco. How to care for your katana.",
 };
 
 const SPECS = [

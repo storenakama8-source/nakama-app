@@ -44,6 +44,14 @@
   },
   "dynamicRoutes": [
     {
+      "page": "/collections/[slug]",
+      "regex": "^/collections/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPslug": "nxtPslug"
+      },
+      "namedRegex": "^/collections/(?<nxtPslug>[^/]+?)(?:/)?$"
+    },
+    {
       "page": "/product/[slug]",
       "regex": "^/product/([^/]+?)(?:/)?$",
       "routeKeys": {
@@ -78,6 +86,12 @@
       "namedRegex": "^/about(?:/)?$"
     },
     {
+      "page": "/api/contact",
+      "regex": "^/api/contact(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/contact(?:/)?$"
+    },
+    {
       "page": "/api/order",
       "regex": "^/api/order(?:/)?$",
       "routeKeys": {},
@@ -88,6 +102,12 @@
       "regex": "^/api/revalidate(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/api/revalidate(?:/)?$"
+    },
+    {
+      "page": "/apple-icon.png",
+      "regex": "^/apple\\-icon\\.png(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/apple\\-icon\\.png(?:/)?$"
     },
     {
       "page": "/cart",
@@ -108,10 +128,22 @@
       "namedRegex": "^/checkout(?:/)?$"
     },
     {
+      "page": "/collections/mystery-box",
+      "regex": "^/collections/mystery\\-box(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/collections/mystery\\-box(?:/)?$"
+    },
+    {
       "page": "/contact",
       "regex": "^/contact(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/contact(?:/)?$"
+    },
+    {
+      "page": "/favicon.ico",
+      "regex": "^/favicon\\.ico(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/favicon\\.ico(?:/)?$"
     },
     {
       "page": "/hero",

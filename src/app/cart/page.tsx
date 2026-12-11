@@ -4,10 +4,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Gift, ShoppingCart, Trash2, Truck, ShieldCheck, Package } from "lucide-react";
-import { useCart } from "@/components/providers/CartProvider";
+import { lineKey, useCart } from "@/components/providers/CartProvider";
+import { packChoiceLabel } from "@/lib/packs";
 import PageHero from "@/components/shared/PageHero";
 import QtyStepper from "@/components/shared/QtyStepper";
 import { BUNDLE_RULE } from "@/lib/bundle";
+import { SHIPPING_FEE } from "@/lib/shipping";
 
 export default function CartPage() {
   const { items, totalCount, updateQty, removeFromCart } = useCart();
@@ -35,7 +37,7 @@ export default function CartPage() {
               <AnimatePresence initial={false}>
                 {items.map((item) => (
                   <motion.li
-                    key={item.slug}
+                    key={lineKey(item)}
                     layout
                     exit={{ opacity: 0, x: -30, height: 0, marginBottom: -12 }}
                     transition={{ duration: 0.25 }}
@@ -55,16 +57,19 @@ export default function CartPage() {
                         </Link>
                         <button
                           type="button"
-                          onClick={() => removeFromCart(item.slug)}
+                          onClick={() => removeFromCart(lineKey(item))}
                           aria-label={`Remove ${item.name}`}
                           className="grid size-8 shrink-0 place-items-center rounded-full text-white/45 transition hover:bg-white/5 hover:text-[var(--blood)]"
                         >
                           <Trash2 className="size-4" />
                         </button>
                       </div>
+                      {item.options?.length ? (
+                        <p className="text-sm text-[#F4F1EA]/75">{packChoiceLabel(item.slug, item.options)}</p>
+                      ) : null}
                       <p className="text-sm text-white/50">{item.price} DH each</p>
                       <div className="mt-auto flex items-end justify-between gap-2 pt-3">
-                        <QtyStepper size="sm" value={item.qty} onChange={(q) => updateQty(item.slug, q)} label={`Quantity of ${item.name}`} />
+                        <QtyStepper size="sm" value={item.qty} onChange={(q) => updateQty(lineKey(item), q)} label={`Quantity of ${item.name}`} />
                         <p className="text-lg font-bold text-[#F4F1EA]">{item.price * item.qty} DH</p>
                       </div>
                     </div>
@@ -88,7 +93,7 @@ export default function CartPage() {
                 </div>
                 <div className="flex justify-between text-white/70">
                   <dt>Shipping</dt>
-                  <dd className="font-semibold text-[#4ade80]">Free</dd>
+                  <dd className="text-[#F4F1EA]">{SHIPPING_FEE} DH</dd>
                 </div>
                 {hasGift && (
                   <div className="flex justify-between gap-3 text-white/70">
@@ -100,7 +105,7 @@ export default function CartPage() {
                 )}
                 <div className="flex justify-between border-t border-white/10 pt-4 text-base">
                   <dt className="font-semibold text-[#F4F1EA]">Total</dt>
-                  <dd className="text-2xl font-bold text-[#F4F1EA]">{subtotal} DH</dd>
+                  <dd className="text-2xl font-bold text-[#F4F1EA]">{subtotal + SHIPPING_FEE} DH</dd>
                 </div>
               </dl>
               <Link href="/checkout" className="btn-blood mt-6 w-full">
@@ -109,7 +114,7 @@ export default function CartPage() {
               </Link>
               <p className="mt-3 text-center text-xs text-white/45">Cash on delivery · No online payment</p>
               <ul className="mt-5 space-y-2 border-t border-white/10 pt-5 text-xs text-white/55">
-                <li className="flex items-center gap-2"><Truck className="size-4 text-[var(--blood)]" /> Free delivery in 24–48h across Morocco</li>
+                <li className="flex items-center gap-2"><Truck className="size-4 text-[var(--blood)]" /> Delivery in 24–48h across Morocco · {SHIPPING_FEE} DH per order</li>
                 <li className="flex items-center gap-2"><Package className="size-4 text-[var(--blood)]" /> Secure, display-ready packaging</li>
                 <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-[var(--blood)]" /> Order confirmed by phone before shipping</li>
               </ul>

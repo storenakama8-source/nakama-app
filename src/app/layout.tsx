@@ -49,7 +49,7 @@ const yuji = Yuji_Syuku({
 export const metadata: Metadata = {
   title: "Nakama Store Morocco — Premium Anime Katanas",
   description:
-    "Morocco's main destination for premium katanas inspired by the greatest anime universes — One Piece, Demon Slayer, Naruto, Bleach. Free shipping across Morocco, cash on delivery.",
+    "Morocco's main destination for premium katanas inspired by the greatest anime universes — One Piece, Demon Slayer, Naruto, Bleach. Delivery across Morocco, cash on delivery.",
   keywords: ["katana", "anime katana", "Morocco", "One Piece", "Demon Slayer", "Naruto", "Bleach", "Nakama Store"],
 };
 

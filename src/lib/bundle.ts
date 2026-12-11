@@ -6,5 +6,5 @@
 export const BUNDLE_RULE = {
   requires: ["black-dragon", "white-dragon"],
   giftSlug: "double-display-stand",
-  giftName: "Double Display Stand",
+  giftName: "Double Katana Stand",
 } as const;

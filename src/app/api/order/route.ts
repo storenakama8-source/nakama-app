@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { checkoutSchema } from "@/lib/validations";
 import { getProducts, getProductBySlug, type WCProduct } from "@/lib/wordpress";
 import { BUNDLE_RULE, pricing } from "@/lib/katanas";
+import { SHIPPING_FEE } from "@/lib/shipping";
+import { isValidPackChoice, packChoiceLabel, sortPackChoice } from "@/lib/packs";
 import { sendOrderEmail, sendWhatsAppNotification, type OrderNotificationItem } from "@/lib/notifications";
 
 /* ── WooCommerce REST helpers ────────────────────────────── */
@@ -16,6 +18,7 @@ interface WcLineItem {
   product_id: number;
   quantity:   number;
   total?:     string;
+  meta_data?: { key: string; value: string }[];
 }
 
 async function createWooOrder(body: {
@@ -46,6 +49,9 @@ async function createWooOrder(body: {
       phone:      body.phone,
     },
     line_items: body.lineItems,
+    shipping_lines: [
+      { method_id: "flat_rate", method_title: "Delivery", total: SHIPPING_FEE.toFixed(2) },
+    ],
   };
 
   try {
@@ -91,11 +97,20 @@ export async function POST(req: NextRequest) {
 
     const { fullName, phone, city, address } = parsed.data;
 
-    // Merge duplicate slugs defensively
-    const qtyBySlug = new Map<string, number>();
-    for (const { slug, quantity } of parsed.data.items) {
-      qtyBySlug.set(slug, Math.min(20, (qtyBySlug.get(slug) ?? 0) + quantity));
+    // Merge duplicate lines (same slug + same pack choice) defensively
+    type Line = { slug: string; options?: string[]; quantity: number };
+    const lines = new Map<string, Line>();
+    for (const { slug, quantity, options } of parsed.data.items) {
+      if (!isValidPackChoice(slug, options)) {
+        return NextResponse.json({ error: "Please choose your katanas for the pack." }, { status: 400 });
+      }
+      const opts = options?.length ? sortPackChoice(slug, options) : undefined;
+      const key = opts ? `${slug}:${opts.join(",")}` : slug;
+      const prev = lines.get(key);
+      lines.set(key, { slug, options: opts, quantity: Math.min(20, (prev?.quantity ?? 0) + quantity) });
     }
+    const qtyBySlug = new Map<string, number>();
+    for (const l of lines.values()) qtyBySlug.set(l.slug, (qtyBySlug.get(l.slug) ?? 0) + l.quantity);
 
     // Free gift is decided HERE, never trusted from the client
     const qualifiesForGift = BUNDLE_RULE.requires.every((s) => (qtyBySlug.get(s) ?? 0) >= 1);
@@ -108,14 +123,22 @@ export async function POST(req: NextRequest) {
     const notifItems: OrderNotificationItem[] = [];
     let total = 0;
 
-    for (const [slug, quantity] of qtyBySlug) {
+    for (const { slug, quantity, options } of lines.values()) {
       const p = products.get(slug);
       const unit = p ? pricing(p).price : null;
       // Known product without a price (gift cards, hidden items) can't be ordered directly
       if (p && unit == null) continue;
-      if (p?.databaseId) lineItems.push({ product_id: p.databaseId, quantity });
+      const choice = packChoiceLabel(slug, options);
+      if (p?.databaseId) {
+        lineItems.push({
+          product_id: p.databaseId,
+          quantity,
+          ...(choice ? { meta_data: [{ key: "Katanas", value: choice }] } : {}),
+        });
+      }
       // Keep unresolved items in the notification so the order is never silently lost
-      notifItems.push({ name: p?.name ?? slug.replace(/-/g, " "), quantity, unitPrice: unit });
+      const name = p?.name ?? slug.replace(/-/g, " ");
+      notifItems.push({ name: choice ? `${name} (${choice})` : name, quantity, unitPrice: unit });
       if (unit != null) total += unit * quantity;
     }
 
@@ -126,7 +149,7 @@ export async function POST(req: NextRequest) {
     console.log("[NEW ORDER]", { fullName, city, items: notifItems.map((i) => `${i.name} x${i.quantity}`), gift: giftName });
 
     const orderNote =
-      "Website order. Call customer to confirm.\nDelivery: 24H – 48H. Free delivery. Cash on delivery." +
+      `Website order. Call customer to confirm.\nDelivery: 24H – 48H. Shipping ${SHIPPING_FEE} DH. Cash on delivery.` +
       (giftName ? `\n\n⚠️ FREE GIFT: ${giftName} included (Black Dragon + White Dragon bundle).` : "");
 
     let orderId: number | string = `NK-${Date.now()}`;
@@ -135,7 +158,8 @@ export async function POST(req: NextRequest) {
       if (wcOrder?.id) orderId = wcOrder.id;
     }
 
-    const notifData = { orderId, fullName, phone, city, address, items: notifItems, gift: giftName, total: total || null };
+    const grandTotal = total ? total + SHIPPING_FEE : null;
+    const notifData = { orderId, fullName, phone, city, address, items: notifItems, gift: giftName, shipping: SHIPPING_FEE, total: grandTotal };
 
     Promise.all([sendOrderEmail(notifData), sendWhatsAppNotification(notifData)]).catch((e) =>
       console.error("[Nakama] Notification error:", e),
@@ -145,7 +169,8 @@ export async function POST(req: NextRequest) {
       success: true,
       orderId,
       gift: giftName,
-      total: total || null,
+      shipping: SHIPPING_FEE,
+      total: grandTotal,
       message: "Order received.",
     });
   } catch (err) {

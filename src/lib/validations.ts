@@ -31,6 +31,8 @@ export const checkoutSchema = z.object({
       z.object({
         slug:     z.string().regex(/^[a-z0-9-]+$/i).max(120),
         quantity: z.number().int().min(1).max(20),
+        /** Pack choice (katana slugs); checked against PACKS on the server */
+        options:  z.array(z.string().regex(/^[a-z0-9-]+$/i).max(120)).max(10).optional(),
       }),
     )
     .min(1, "Your cart is empty.")

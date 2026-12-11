@@ -62,6 +62,7 @@ export const SERIES: Series[] = [
       { slug: "tanjiro", label: "Tanjiro", fullName: "Tanjiro Kamado" },
       { slug: "rengoku", label: "Rengoku", fullName: "Kyojuro Rengoku" },
       { slug: "zenitsu", label: "Zenitsu", fullName: "Zenitsu Agatsuma" },
+      { slug: "shinobu", label: "Shinobu", fullName: "Shinobu Kocho" },
       { slug: "inosuke", label: "Inosuke", fullName: "Inosuke Hashibira" },
       { slug: "giyu", label: "Giyu", fullName: "Giyu Tomioka" },
     ],
@@ -108,7 +109,7 @@ export function classifyProduct(categorySlugs: string[]) {
 }
 
 export const TRUST_ITEMS = [
-  { icon: "truck", title: "Free Shipping", sub: "Across Morocco" },
+  { icon: "truck", title: "Fast Delivery", sub: "24–48h Across Morocco" },
   { icon: "shield", title: "Premium Quality", sub: "& Finish" },
   { icon: "box", title: "Cash", sub: "on Delivery" },
   { icon: "headset", title: "Dedicated", sub: "Support" },

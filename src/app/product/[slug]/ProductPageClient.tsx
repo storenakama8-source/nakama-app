@@ -17,6 +17,7 @@ import {
   Package,
   Clock,
   Zap,
+  Check,
 } from "lucide-react";
 import { useCart } from "@/components/providers/CartProvider";
 import QtyStepper from "@/components/shared/QtyStepper";
@@ -25,26 +26,61 @@ import KatanaCard from "@/components/product/KatanaCard";
 import TrustBar from "@/components/sections/TrustBar";
 import type { KatanaCardItem, KatanaDetail } from "@/lib/katanas";
 import { site } from "@/data/site";
+import { packChoiceLabel, sortPackChoice } from "@/lib/packs";
+
+export interface PackPicker {
+  pick: number;
+  options: { slug: string; name: string; image: string | null }[];
+}
 
 const PERKS = [
-  { Icon: Truck, title: "Free shipping", sub: "Anywhere in Morocco" },
+  { Icon: Truck, title: "Delivery 30 DH", sub: "Anywhere in Morocco" },
   { Icon: Clock, title: "24–48h delivery", sub: "Confirmed by phone" },
   { Icon: Package, title: "Secure packaging", sub: "Arrives display-ready" },
   { Icon: ShieldCheck, title: "Display piece", sub: "Decoration only" },
 ];
 
-export default function ProductPageClient({ product, related }: { product: KatanaDetail; related: KatanaCardItem[] }) {
+export default function ProductPageClient({
+  product,
+  related,
+  pack,
+  accessory = false,
+}: {
+  product: KatanaDetail;
+  related: KatanaCardItem[];
+  pack?: PackPicker;
+  /** Stands / wall mounts: different section titles and breadcrumb */
+  accessory?: boolean;
+}) {
   const router = useRouter();
   const { addToCart } = useCart();
   const [qty, setQty] = useState(1);
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const gallery = product.gallery.length ? product.gallery : [];
+  const [picked, setPicked] = useState<string[]>([]);
+  const [pickError, setPickError] = useState(false);
   const canBuy = product.price != null;
+  const packReady = !pack || picked.length === pack.pick;
+  const choice = pack ? sortPackChoice(product.slug, picked) : undefined;
+
+  function togglePick(slug: string) {
+    if (!pack) return;
+    setPickError(false);
+    setPicked((cur) =>
+      cur.includes(slug) ? cur.filter((s) => s !== slug) : cur.length < pack.pick ? [...cur, slug] : [...cur.slice(1), slug],
+    );
+  }
 
   function add(goToCheckout = false) {
     if (!canBuy) return;
+    if (!packReady) {
+      setPickError(true);
+      document.getElementById("pack-picker")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     addToCart({
+      ...(choice ? { options: choice } : {}),
       slug: product.slug,
       name: product.name,
       nameAr: "",
@@ -54,11 +90,13 @@ export default function ProductPageClient({ product, related }: { product: Katan
       qty,
     });
     if (goToCheckout) router.push("/checkout");
-    else toast.success(`${product.name} × ${qty} added to cart`, { action: { label: "View cart", onClick: () => router.push("/cart") } });
+    else toast.success(`${product.name}${choice ? ` (${packChoiceLabel(product.slug, choice)})` : ""} × ${qty} added to cart`, { action: { label: "View cart", onClick: () => router.push("/cart") } });
   }
 
   const waText = encodeURIComponent(
-    `Hello Nakama Store! I'd like to order: ${product.name}${product.character ? ` (${product.character})` : ""} × ${qty}`,
+    `Hello Nakama Store! I'd like to order: ${product.name}${
+      choice?.length ? ` (${packChoiceLabel(product.slug, choice)})` : product.character ? ` (${product.character})` : ""
+    } × ${qty}`,
   );
 
   return (
@@ -69,6 +107,14 @@ export default function ProductPageClient({ product, related }: { product: Katan
           <Link href="/catalogue" className="hover:text-white">
             Catalogue
           </Link>
+          {accessory && (
+            <>
+              <Crumb className="size-3" aria-hidden />
+              <Link href="/catalogue#accessories" className="hover:text-white">
+                Accessories
+              </Link>
+            </>
+          )}
           {product.seriesSlug && (
             <>
               <Crumb className="size-3" aria-hidden />
@@ -188,6 +234,57 @@ export default function ProductPageClient({ product, related }: { product: Katan
 
             {product.summary && <p className="mt-5 leading-relaxed text-[#F4F1EA]/75">{product.summary}</p>}
 
+            {pack && (
+              <fieldset id="pack-picker" className="mt-7">
+                <legend className="flex w-full items-baseline justify-between gap-3 text-sm">
+                  <span className="font-semibold uppercase tracking-[0.14em] text-[#F4F1EA]">Choose your {pack.pick} katanas</span>
+                  <span className={picked.length === pack.pick ? "text-[#4ade80]" : "text-white/55"}>
+                    {picked.length}/{pack.pick} selected
+                  </span>
+                </legend>
+                <ul className="mt-3 grid grid-cols-2 gap-2.5">
+                  {pack.options.map((o) => {
+                    const on = picked.includes(o.slug);
+                    return (
+                      <li key={o.slug}>
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={on}
+                          onClick={() => togglePick(o.slug)}
+                          className={`group relative flex w-full flex-col overflow-hidden rounded-lg border text-left transition ${
+                            on
+                              ? "border-[var(--blood)] bg-[var(--blood)]/[0.08] shadow-[0_0_14px_var(--blood-glow)]"
+                              : "border-white/15 bg-white/[0.02] hover:border-white/35"
+                          }`}
+                        >
+                          <span className="relative block aspect-[16/9] w-full bg-black">
+                            {o.image && <Image src={o.image} alt="" fill sizes="(min-width: 1024px) 220px, 45vw" className="object-cover" />}
+                          </span>
+                          <span className="flex items-center justify-between gap-2 px-2.5 py-2 text-sm font-medium text-[#F4F1EA]">
+                            {o.name}
+                            <span
+                              aria-hidden
+                              className={`grid size-5 shrink-0 place-items-center rounded-full border transition ${
+                                on ? "border-[var(--blood)] bg-[var(--blood)] text-white" : "border-white/30 text-transparent"
+                              }`}
+                            >
+                              <Check className="size-3.5" strokeWidth={3} />
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {pickError && !packReady && (
+                  <p role="alert" className="mt-2 text-sm text-[#ff5a63]">
+                    Please choose {pack.pick - picked.length} more katana{pack.pick - picked.length === 1 ? "" : "s"}.
+                  </p>
+                )}
+              </fieldset>
+            )}
+
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <QtyStepper value={qty} onChange={setQty} />
               <button type="button" onClick={() => add(false)} disabled={!canBuy} className="nk-chip flex h-11 items-center gap-2 !rounded-lg !px-5 disabled:opacity-40">
@@ -226,7 +323,7 @@ export default function ProductPageClient({ product, related }: { product: Katan
         {/* ── Story / description ──────────────────── */}
         {product.description.length > 0 && (
           <section className="mx-auto mt-16 max-w-3xl md:mt-24">
-            <BloodTitle title="The Blade" variant="wings" />
+            <BloodTitle title={accessory ? "Details" : "The Blade"} variant="wings" />
             <div className="mt-6 space-y-4 text-center leading-relaxed text-[#F4F1EA]/75 md:text-lg">
               {product.description.map((p, i) => (
                 <p key={i}>{p}</p>
@@ -238,7 +335,10 @@ export default function ProductPageClient({ product, related }: { product: Katan
         {/* ── Related ─────────────────────────────── */}
         {related.length > 0 && (
           <section className="mt-16 md:mt-24">
-            <BloodTitle title={product.seriesName ? `More from ${product.seriesName}` : "You may also like"} variant="wings" />
+            <BloodTitle
+              title={accessory ? "More accessories" : product.seriesName ? `More from ${product.seriesName}` : "You may also like"}
+              variant="wings"
+            />
             <ul className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
               {related.map((r) => (
                 <li key={r.slug}>

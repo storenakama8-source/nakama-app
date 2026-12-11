@@ -33,11 +33,13 @@ export function stripHtml(html: string | null | undefined): string {
   return html
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
-    .replace(/&#039;/g, "'")
+    // Numeric entities — WordPress "smart quotes" (&#8217; &#8220; &#8211;…)
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -109,9 +111,10 @@ export interface AccessoryProduct {
 }
 
 const ACCESSORY_FALLBACK: AccessoryProduct[] = [
-  { databaseId: 35, slug: "display-stand",       name: "Display Stand",        price: 99, image: null },
-  { databaseId: 37, slug: "double-display-stand", name: "Double Display Stand", price: 99, image: null },
-  { databaseId: 38, slug: "wall-mount",           name: "Wall Mount",           price: 99, image: null },
+  { databaseId: 35,  slug: "display-stand",        name: "Katana Stand",        price: 99,  image: null },
+  { databaseId: 37,  slug: "double-display-stand", name: "Double Katana Stand", price: 199, image: null },
+  { databaseId: 462, slug: "triple-katana-stand",  name: "Triple Katana Stand", price: 199, image: null },
+  { databaseId: 38,  slug: "wall-mount",           name: "Wall Stand",          price: 99,  image: null },
 ];
 
 /* ── Product fetchers ─────────────────────────────────────── */

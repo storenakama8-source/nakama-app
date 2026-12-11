@@ -14,6 +14,7 @@ interface StoredOrder {
   name: string;
   items: { name: string; quantity: number; price: number }[];
   gift: string | null;
+  shipping?: number;
   total: number;
 }
 
@@ -39,7 +40,7 @@ function parse(raw: string | null): StoredOrder | null {
 
 const STEPS = [
   { Icon: PhoneCall, title: "We call you", body: "Our team confirms your order and address by phone or WhatsApp." },
-  { Icon: Truck, title: "Free delivery", body: "Your katana ships for free and arrives in 24–48h across Morocco." },
+  { Icon: Truck, title: "Fast delivery", body: "Your order arrives in 24–48h anywhere in Morocco." },
   { Icon: PackageCheck, title: "Pay on delivery", body: "Check your package, then pay the courier in cash." },
 ];
 
@@ -121,7 +122,7 @@ function ThankYouContent() {
               )}
               <li className="flex justify-between gap-3">
                 <span className="text-white/75">Shipping</span>
-                <span className="font-semibold text-[#4ade80]">Free</span>
+                <span className="text-[#F4F1EA]">{order.shipping ?? 0} DH</span>
               </li>
             </ul>
             <div className="mt-5 flex items-baseline justify-between border-t border-white/10 pt-4">

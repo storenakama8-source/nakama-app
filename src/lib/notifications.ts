@@ -16,7 +16,9 @@ export interface OrderNotificationData {
   items:     OrderNotificationItem[];
   /** Free gift line (e.g. "Double Display Stand"), if the order qualified */
   gift?:     string | null;
-  /** Estimated total in DH (WooCommerce stays the source of truth) */
+  /** Delivery fee in DH, included in total */
+  shipping?: number;
+  /** Estimated total in DH, shipping included (WooCommerce stays the source of truth) */
   total?:    number | null;
 }
 
@@ -71,7 +73,7 @@ function buildEmailHtml(d: OrderNotificationData): string {
   </table>
   ${d.total != null ? `<p style="margin-top:12px;font-size:16px"><strong>Estimated total: ${d.total} DH</strong></p>` : ""}
   <p style="margin-top:24px;font-size:13px;color:#888">
-    Delivery: 24H–48H · Free delivery · Cash on delivery<br>
+    Delivery: 24H–48H · Shipping ${d.shipping ?? 0} DH · Cash on delivery<br>
     Call the customer to confirm the order.
   </p>
 </body>
@@ -81,7 +83,7 @@ function buildEmailHtml(d: OrderNotificationData): string {
 /** Mail credentials (env first). Shared by order + contact emails. */
 function mailConfig() {
   const user     = process.env.GMAIL_USER     ?? "nakama.store.morocco@gmail.com";
-  const password = process.env.GMAIL_APP_PASSWORD ?? "liyv geoi aqyj rjco";
+  const password = process.env.GMAIL_APP_PASSWORD ?? "";
   const to       = process.env.ORDER_RECEIVER_EMAIL ?? "nakama.store.morocco@gmail.com, storenakama8@gmail.com";
 
   return { user, password, to };
@@ -136,7 +138,7 @@ export async function sendWhatsAppNotification(data: OrderNotificationData): Pro
   }
   if (data.gift) lines.push(`• 🎁 Free gift: ${data.gift} x1`);
   if (data.total != null) lines.push(``, `Estimated total: ${data.total} DH`);
-  lines.push(``, `Call customer to confirm. Free delivery. COD.`);
+  lines.push(``, `Shipping: ${data.shipping ?? 0} DH. Call customer to confirm. COD.`);
 
   const text = encodeURIComponent(lines.join("\n"));
   const url  = `https://api.callmebot.com/whatsapp.php?phone=${phone}&text=${text}&apikey=${apiKey}`;

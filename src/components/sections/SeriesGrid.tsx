@@ -63,6 +63,42 @@ export default function SeriesGrid({ id = "series", as = "h2" }: { id?: string; 
               </Link>
             </li>
           ))}
+
+          {/* Mystery Box: same frame as the series cards, centred on its own row */}
+          <li className="nk-reveal sm:col-span-2" style={{ animationDelay: `${SERIES.length * 90}ms` }}>
+            <Link
+              href="/collections/mystery-box"
+              aria-label="Mystery Box collection"
+              className="group relative mx-auto block overflow-hidden rounded-[1.1rem] transition-transform duration-500 hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--blood)] sm:w-[calc(50%-0.5rem)] md:w-[calc(50%-0.75rem)]"
+            >
+              <span
+                aria-hidden
+                className="absolute inset-4 -z-10 rounded-[1.1rem] opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-100"
+                style={{ background: "rgba(230, 60, 20, 0.45)" }}
+              />
+              <picture>
+                <source media="(min-width: 640px)" srcSet="/images/redesign/card-mystery-box.webp" />
+                <img
+                  src="/images/redesign/card-mystery-box-sm.webp"
+                  alt=""
+                  loading="lazy"
+                  width={1200}
+                  height={600}
+                  className="aspect-[2/1] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]"
+                />
+              </picture>
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent transition-transform duration-1000 ease-out group-hover:translate-x-full"
+              />
+              <span className="absolute bottom-[9%] left-[5%] rounded-full border border-white/25 bg-black/50 px-3 py-1 text-xs font-semibold tracking-wide text-white backdrop-blur-sm">
+                399 DH
+              </span>
+              <span className="absolute bottom-[9%] right-[5%] grid size-9 place-items-center rounded-full border border-white/25 bg-black/40 text-white backdrop-blur-sm transition-all duration-300 group-hover:border-[var(--blood)] group-hover:bg-[var(--blood)]">
+                <ChevronRight className="size-5" />
+              </span>
+            </Link>
+          </li>
         </ul>
       </div>
     </section>

@@ -6,11 +6,13 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { User, Phone, MapPin, Building2, Loader2, Gift, ShieldCheck, Truck, Lock, ArrowRight, ShoppingCart } from "lucide-react";
-import { useCart } from "@/components/providers/CartProvider";
+import { lineKey, useCart } from "@/components/providers/CartProvider";
+import { packChoiceLabel } from "@/lib/packs";
 import PageHero from "@/components/shared/PageHero";
 import Field from "@/components/shared/Field";
 import QtyStepper from "@/components/shared/QtyStepper";
 import { BUNDLE_RULE } from "@/lib/bundle";
+import { SHIPPING_FEE } from "@/lib/shipping";
 import { formatPrice, type AccessoryProduct } from "@/lib/wordpress";
 
 export interface PrefillItem {
@@ -50,7 +52,11 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
   /* ── Accessories: server list, refreshed in the browser (Hostinger blocks some server→admin requests) ── */
   const [allAccs, setAccs] = useState<AccessoryProduct[]>(initialAccs);
   // 0-priced items (e.g. gift cards used for the bundle) are not sold on their own
-  const accs = useMemo(() => allAccs.filter((a) => a.price > 0), [allAccs]);
+  // and ones already in the cart (added from the catalogue) are shown with the cart lines instead
+  const accs = useMemo(
+    () => allAccs.filter((a) => a.price > 0 && !items.some((i) => i.slug === a.slug)),
+    [allAccs, items],
+  );
   const [accQty, setAccQty] = useState<Record<string, number>>({});
   useEffect(() => {
     const ctrl = new AbortController();
@@ -91,7 +97,8 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
   const lines = useMemo(() => items.map((i) => ({ ...i, unit: prices[i.slug] ?? i.price })), [items, prices]);
   const katanaTotal = lines.reduce((s, l) => s + l.unit * l.qty, 0);
   const accTotal = accs.reduce((s, a) => s + a.price * (accQty[a.slug] ?? 0), 0);
-  const total = katanaTotal + accTotal;
+  const shipping = items.length ? SHIPPING_FEE : 0;
+  const total = katanaTotal + accTotal + shipping;
   const hasGift = BUNDLE_RULE.requires.every((s) => items.some((i) => i.slug === s));
 
   /* ── Form ── */
@@ -119,7 +126,7 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
     setApiErr("");
 
     const orderItems = [
-      ...items.map((i) => ({ slug: i.slug, quantity: i.qty })),
+      ...items.map((i) => ({ slug: i.slug, quantity: i.qty, ...(i.options?.length ? { options: i.options } : {}) })),
       ...accs.filter((a) => (accQty[a.slug] ?? 0) > 0).map((a) => ({ slug: a.slug, quantity: accQty[a.slug] })),
     ];
 
@@ -141,10 +148,11 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
             orderId: data.orderId,
             name: form.fullName,
             items: [
-              ...lines.map((l) => ({ name: l.name, quantity: l.qty, price: l.unit })),
+              ...lines.map((l) => ({ name: l.options?.length ? `${l.name} (${packChoiceLabel(l.slug, l.options)})` : l.name, quantity: l.qty, price: l.unit })),
               ...accs.filter((a) => (accQty[a.slug] ?? 0) > 0).map((a) => ({ name: a.name, quantity: accQty[a.slug], price: a.price })),
             ],
             gift: data.gift ?? null,
+            shipping,
             total,
           }),
         );
@@ -178,7 +186,7 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
 
   return (
     <>
-      <PageHero title="Checkout" kanji="注文" size="sm" kicker="Cash on delivery · Free shipping" />
+      <PageHero title="Checkout" kanji="注文" size="sm" kicker={`Cash on delivery · Delivery ${SHIPPING_FEE} DH`} />
 
       <form onSubmit={submit} noValidate className="mx-auto grid max-w-6xl gap-8 px-4 pb-20 md:px-8 lg:grid-cols-[1fr_400px]">
         <div className="flex flex-col gap-8">
@@ -232,14 +240,15 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
 
           <ul className="mt-5 flex flex-col gap-4">
             {lines.map((l) => (
-              <li key={l.slug} className="flex gap-3">
+              <li key={lineKey(l)} className="flex gap-3">
                 <div className="relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-lg bg-black">
                   {l.image && <Image src={l.image} alt="" fill sizes="80px" className="object-contain p-1" />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-[#F4F1EA]">{l.name}</p>
+                  {l.options?.length ? <p className="text-xs text-white/60">{packChoiceLabel(l.slug, l.options)}</p> : null}
                   <div className="mt-1.5 flex items-center justify-between gap-2">
-                    <QtyStepper size="sm" value={l.qty} min={0} onChange={(v) => updateQty(l.slug, v)} label={`Quantity of ${l.name}`} />
+                    <QtyStepper size="sm" value={l.qty} min={0} onChange={(v) => updateQty(lineKey(l), v)} label={`Quantity of ${l.name}`} />
                     <span className="text-sm font-semibold text-[#F4F1EA]">{l.unit * l.qty} DH</span>
                   </div>
                 </div>
@@ -270,7 +279,7 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
             </AnimatePresence>
             <div className="flex justify-between text-white/70">
               <dt>Shipping</dt>
-              <dd className="font-semibold text-[#4ade80]">Free</dd>
+              <dd className="text-[#F4F1EA]">{shipping} DH</dd>
             </div>
             <div className="flex items-baseline justify-between border-t border-white/10 pt-4">
               <dt className="font-semibold text-[#F4F1EA]">Total to pay on delivery</dt>
@@ -290,7 +299,7 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
           </button>
           <ul className="mt-4 space-y-1.5 text-xs text-white/50">
             <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-[var(--blood)]" /> No online payment — pay when it arrives</li>
-            <li className="flex items-center gap-2"><Truck className="size-4 text-[var(--blood)]" /> Free delivery in 24–48h across Morocco</li>
+            <li className="flex items-center gap-2"><Truck className="size-4 text-[var(--blood)]" /> Delivery in 24–48h across Morocco · {SHIPPING_FEE} DH per order</li>
           </ul>
         </aside>
       </form>

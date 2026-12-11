@@ -12,7 +12,7 @@ export const faq = [
   {
     question: "Do you deliver across Morocco?",
     answer:
-      "Yes. We offer free delivery to all cities across Morocco.",
+      "Yes. We deliver to all cities across Morocco in 24–48h. Delivery costs 30 DH per order, whatever the number of katanas.",
   },
   {
     question: "How long does delivery take?",

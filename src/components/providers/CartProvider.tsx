@@ -10,7 +10,13 @@ export interface CartItem {
   price: number;
   qty: number;
   image: string | null;
+  /** Pack choice (katana slugs), e.g. the 3 katanas picked for "Pack 3 Zoro" */
+  options?: string[];
 }
+
+/** One cart line per product + pack choice. */
+export const lineKey = (i: Pick<CartItem, "slug" | "options">) =>
+  i.options?.length ? `${i.slug}:${i.options.join(",")}` : i.slug;
 
 interface CartContextValue {
   items: CartItem[];
@@ -18,8 +24,9 @@ interface CartContextValue {
   /** True once the saved cart has been loaded from localStorage */
   hydrated: boolean;
   addToCart: (item: Omit<CartItem, "qty"> & { qty?: number }) => void;
-  removeFromCart: (slug: string) => void;
-  updateQty: (slug: string, qty: number) => void;
+  /** key = lineKey(item) */
+  removeFromCart: (key: string) => void;
+  updateQty: (key: string, qty: number) => void;
   clearCart: () => void;
 }
 
@@ -45,26 +52,27 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const addToCart = useCallback((item: Omit<CartItem, "qty"> & { qty?: number }) => {
     setItems((prev) => {
-      const existing = prev.find((i) => i.slug === item.slug);
+      const key = lineKey(item);
+      const existing = prev.find((i) => lineKey(i) === key);
       if (existing) {
         return prev.map((i) =>
-          i.slug === item.slug ? { ...i, qty: i.qty + (item.qty ?? 1) } : i
+          lineKey(i) === key ? { ...i, qty: i.qty + (item.qty ?? 1) } : i
         );
       }
       return [...prev, { ...item, qty: item.qty ?? 1 }];
     });
   }, []);
 
-  const removeFromCart = useCallback((slug: string) => {
-    setItems((prev) => prev.filter((i) => i.slug !== slug));
+  const removeFromCart = useCallback((key: string) => {
+    setItems((prev) => prev.filter((i) => lineKey(i) !== key));
   }, []);
 
-  const updateQty = useCallback((slug: string, qty: number) => {
+  const updateQty = useCallback((key: string, qty: number) => {
     if (qty < 1) {
-      setItems((prev) => prev.filter((i) => i.slug !== slug));
+      setItems((prev) => prev.filter((i) => lineKey(i) !== key));
       return;
     }
-    setItems((prev) => prev.map((i) => i.slug === slug ? { ...i, qty } : i));
+    setItems((prev) => prev.map((i) => lineKey(i) === key ? { ...i, qty } : i));
   }, []);
 
   const clearCart = useCallback(() => setItems([]), []);

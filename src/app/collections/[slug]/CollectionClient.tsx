@@ -78,19 +78,17 @@ export default function CollectionClient({ seriesSlug, products }: { seriesSlug:
         </div>
       </header>
 
-      {/* ── Character filter ─────────────────────────────── */}
-      <nav
-        aria-label={`Filter ${series.name} katanas by character`}
-        className="sticky top-16 z-30 mt-7 border-y border-white/[0.05] bg-[#070606]/85 backdrop-blur-md md:top-20"
-      >
-        <div className="scrollbar-none mx-auto flex max-w-6xl gap-2.5 overflow-x-auto px-4 py-3 md:justify-center md:px-8">
-          {[{ slug: "all", label: "All" }, ...series.characters].map((c) => (
-            <button key={c.slug} type="button" className="nk-chip" data-active={active === c.slug} aria-pressed={active === c.slug} onClick={() => pick(c.slug)}>
-              {c.label}
-            </button>
-          ))}
+      {/* Character chips are hidden while the catalogue is small. A ?c= link from search still narrows the grid. */}
+      {activeChar && (
+        <div className="mx-auto mt-7 flex max-w-6xl items-center justify-center gap-3 px-4 text-sm text-[#F4F1EA]/75">
+          <span>
+            Showing <strong className="text-white">{activeChar.fullName}</strong>
+          </span>
+          <button type="button" className="nk-chip" onClick={() => pick("all")}>
+            Show all
+          </button>
         </div>
-      </nav>
+      )}
 
       {/* ── Grid ─────────────────────────────────────────── */}
       <section className="mx-auto max-w-6xl px-3 pb-16 pt-6 md:px-8 md:pb-24 md:pt-10">
