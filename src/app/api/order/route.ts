@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkoutSchema } from "@/lib/validations";
-import { getProducts, getProductBySlug, type WCProduct } from "@/lib/wordpress";
-import { BUNDLE_RULE, pricing } from "@/lib/katanas";
+import { resolveProducts } from "@/lib/wordpress";
+import { evaluateCoupon, type CouponLine } from "@/lib/coupons";
+import { BUNDLE_RULE, isSoldOut, pricing } from "@/lib/katanas";
 import { SHIPPING_FEE } from "@/lib/shipping";
 import { isValidPackChoice, packChoiceLabel, sortPackChoice } from "@/lib/packs";
 import { sendOrderEmail, sendWhatsAppNotification, type OrderNotificationItem } from "@/lib/notifications";
@@ -28,6 +29,8 @@ async function createWooOrder(body: {
   city:       string;
   address:    string;
   orderNote:  string;
+  coupon?:    string;
+  shipping:   number;
 }): Promise<{ id: number } | null> {
   const wcUrl = process.env.WC_REST_URL ?? "https://admin.nakamastore.ma/wp-json/wc/v3";
   if (!process.env.WC_CONSUMER_KEY) return null;
@@ -38,7 +41,7 @@ async function createWooOrder(body: {
   const payload = {
     status:               "on-hold",
     payment_method:       "cod",
-    payment_method_title: "Cash on Delivery",
+    payment_method_title: "Confirmed on WhatsApp",
     customer_note:        body.orderNote,
     billing: {
       first_name: firstName,
@@ -49,8 +52,9 @@ async function createWooOrder(body: {
       phone:      body.phone,
     },
     line_items: body.lineItems,
+    ...(body.coupon ? { coupon_lines: [{ code: body.coupon }] } : {}),
     shipping_lines: [
-      { method_id: "flat_rate", method_title: "Delivery", total: SHIPPING_FEE.toFixed(2) },
+      { method_id: "flat_rate", method_title: "Delivery", total: body.shipping.toFixed(2) },
     ],
   };
 
@@ -69,16 +73,6 @@ async function createWooOrder(body: {
     console.error("[WC order fetch error]", e);
     return null;
   }
-}
-
-/** Slug → WooCommerce product. Uses the cached catalogue first, then a direct lookup. */
-async function resolveProducts(slugs: string[]): Promise<Map<string, WCProduct>> {
-  const all = await getProducts();
-  const found = new Map(all.filter((p) => slugs.includes(p.slug)).map((p) => [p.slug, p]));
-  const missing = slugs.filter((s) => !found.has(s));
-  const lookups = await Promise.all(missing.map((s) => getProductBySlug(s)));
-  lookups.forEach((p, i) => p && found.set(missing[i], p));
-  return found;
 }
 
 /* ── Route handler ───────────────────────────────────────── */
@@ -121,6 +115,7 @@ export async function POST(req: NextRequest) {
 
     const lineItems: WcLineItem[] = [];
     const notifItems: OrderNotificationItem[] = [];
+    const couponLines: CouponLine[] = [];
     let total = 0;
 
     for (const { slug, quantity, options } of lines.values()) {
@@ -128,6 +123,9 @@ export async function POST(req: NextRequest) {
       const unit = p ? pricing(p).price : null;
       // Known product without a price (gift cards, hidden items) can't be ordered directly
       if (p && unit == null) continue;
+      if (p && isSoldOut(p)) {
+        return NextResponse.json({ error: `${p.name} is sold out. Please remove it from your cart.` }, { status: 409 });
+      }
       const choice = packChoiceLabel(slug, options);
       if (p?.databaseId) {
         lineItems.push({
@@ -139,8 +137,21 @@ export async function POST(req: NextRequest) {
       // Keep unresolved items in the notification so the order is never silently lost
       const name = p?.name ?? slug.replace(/-/g, " ");
       notifItems.push({ name: choice ? `${name} (${choice})` : name, quantity, unitPrice: unit });
-      if (unit != null) total += unit * quantity;
+      if (unit != null) {
+        total += unit * quantity;
+        couponLines.push({ productId: p?.databaseId ?? null, unit, quantity });
+      }
     }
+
+    // Promo code: re-checked here, never trusted from the client
+    let coupon: { code: string; discount: number; freeShipping: boolean } | null = null;
+    if (parsed.data.coupon) {
+      const r = await evaluateCoupon(parsed.data.coupon, couponLines);
+      if (!r.ok) return NextResponse.json({ error: r.error, couponError: true }, { status: 400 });
+      coupon = r;
+      if (r.discount > 0) notifItems.push({ name: `Promo code ${r.code.toUpperCase()}`, quantity: 1, unitPrice: -r.discount });
+    }
+    const shipping = coupon?.freeShipping ? 0 : SHIPPING_FEE;
 
     const gift = qualifiesForGift ? products.get(BUNDLE_RULE.giftSlug) : undefined;
     if (gift?.databaseId) lineItems.push({ product_id: gift.databaseId, quantity: 1, total: "0" });
@@ -149,17 +160,18 @@ export async function POST(req: NextRequest) {
     console.log("[NEW ORDER]", { fullName, city, items: notifItems.map((i) => `${i.name} x${i.quantity}`), gift: giftName });
 
     const orderNote =
-      `Website order. Call customer to confirm.\nDelivery: 24H – 48H. Shipping ${SHIPPING_FEE} DH. Cash on delivery.` +
+      `Website order. Call customer to confirm.\nDelivery: 24H – 48H. Shipping ${shipping} DH. Customer is sent to WhatsApp to confirm.` +
+      (coupon ? `\nPromo code: ${coupon.code.toUpperCase()} (−${coupon.discount} DH${coupon.freeShipping ? ", free delivery" : ""})` : "") +
       (giftName ? `\n\n⚠️ FREE GIFT: ${giftName} included (Black Dragon + White Dragon bundle).` : "");
 
     let orderId: number | string = `NK-${Date.now()}`;
     if (lineItems.length) {
-      const wcOrder = await createWooOrder({ lineItems, fullName, phone, city, address, orderNote });
+      const wcOrder = await createWooOrder({ lineItems, fullName, phone, city, address, orderNote, coupon: coupon?.code, shipping });
       if (wcOrder?.id) orderId = wcOrder.id;
     }
 
-    const grandTotal = total ? total + SHIPPING_FEE : null;
-    const notifData = { orderId, fullName, phone, city, address, items: notifItems, gift: giftName, shipping: SHIPPING_FEE, total: grandTotal };
+    const grandTotal = total ? total - (coupon?.discount ?? 0) + shipping : null;
+    const notifData = { orderId, fullName, phone, city, address, items: notifItems, gift: giftName, shipping, total: grandTotal };
 
     Promise.all([sendOrderEmail(notifData), sendWhatsAppNotification(notifData)]).catch((e) =>
       console.error("[Nakama] Notification error:", e),
@@ -169,7 +181,8 @@ export async function POST(req: NextRequest) {
       success: true,
       orderId,
       gift: giftName,
-      shipping: SHIPPING_FEE,
+      shipping,
+      discount: coupon?.discount ?? 0,
       total: grandTotal,
       message: "Order received.",
     });

@@ -37,6 +37,8 @@ export const checkoutSchema = z.object({
     )
     .min(1, "Your cart is empty.")
     .max(30),
+  /** Promo code (WooCommerce coupon), checked again on the server */
+  coupon:   z.string().trim().max(50).optional(),
 });
 
 export type CheckoutSchema = z.infer<typeof checkoutSchema>;
@@ -46,4 +48,13 @@ export const contactSchema = z.object({
   phone:   z.string().trim().min(9).max(25).regex(/^[0-9+\s\-()]+$/),
   city:    z.string().trim().min(2).max(60),
   message: z.string().trim().max(2000).optional().default(""),
+});
+
+/** Promo code check from the checkout page. */
+export const couponCheckSchema = z.object({
+  code: z.string().trim().min(1).max(50),
+  items: z
+    .array(z.object({ slug: z.string().regex(/^[a-z0-9-]+$/i).max(120), quantity: z.number().int().min(1).max(20) }))
+    .min(1)
+    .max(30),
 });

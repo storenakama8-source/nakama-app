@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!series) return {};
   return {
     title: `${series.name} Katanas — Nakama Store Morocco`,
-    description: `${series.tagline} Delivery across Morocco, cash on delivery.`,
+    description: `${series.tagline} Delivery across Morocco in 24–48h.`,
   };
 }
 

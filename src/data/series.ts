@@ -111,6 +111,6 @@ export function classifyProduct(categorySlugs: string[]) {
 export const TRUST_ITEMS = [
   { icon: "truck", title: "Fast Delivery", sub: "24–48h Across Morocco" },
   { icon: "shield", title: "Premium Quality", sub: "& Finish" },
-  { icon: "box", title: "Cash", sub: "on Delivery" },
+  { icon: "box", title: "Secure", sub: "Packaging" },
   { icon: "headset", title: "Dedicated", sub: "Support" },
 ] as const;

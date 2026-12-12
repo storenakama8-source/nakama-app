@@ -92,6 +92,12 @@
       "namedRegex": "^/api/contact(?:/)?$"
     },
     {
+      "page": "/api/coupon",
+      "regex": "^/api/coupon(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/coupon(?:/)?$"
+    },
+    {
       "page": "/api/order",
       "regex": "^/api/order(?:/)?$",
       "routeKeys": {},

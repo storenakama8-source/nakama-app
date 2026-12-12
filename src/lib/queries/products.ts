@@ -26,6 +26,7 @@ export const GET_PRODUCTS = /* GraphQL */ `
           price
           regularPrice
           salePrice
+          stockStatus
         }
         ... on VariableProduct {
           price
@@ -64,6 +65,7 @@ export const GET_PRODUCT_BY_SLUG = /* GraphQL */ `
         price
         regularPrice
         salePrice
+        stockStatus
       }
       ... on VariableProduct {
         price

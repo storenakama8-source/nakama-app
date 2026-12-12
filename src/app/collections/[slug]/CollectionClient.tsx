@@ -3,9 +3,7 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { MessageCircle } from "lucide-react";
 import { getSeries } from "@/data/series";
-import { site } from "@/data/site";
 import KatanaCard, { type KatanaCardData } from "@/components/product/KatanaCard";
 import TrustBar from "@/components/sections/TrustBar";
 
@@ -51,15 +49,15 @@ export default function CollectionClient({ seriesSlug, products }: { seriesSlug:
               src={series.banner.srcSm}
               alt={`${series.name} collection`}
               fetchPriority="high"
-              className="aspect-[1.55/1] w-full object-cover object-[70%_center] md:aspect-[2.6/1] md:object-center lg:aspect-[3.2/1] lg:object-[center_30%]"
+              className="block h-auto w-full"
             />
           </picture>
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#070606] via-[#070606]/10 to-transparent" />
-          <div aria-hidden className="absolute inset-y-0 left-0 w-[8%] bg-gradient-to-r from-[#070606] to-transparent" />
-          <div aria-hidden className="absolute inset-y-0 right-0 w-[8%] bg-gradient-to-l from-[#070606] to-transparent" />
+          <div aria-hidden className="absolute inset-x-0 bottom-0 h-[18%] bg-gradient-to-t from-[#070606] to-transparent" />
+          <div aria-hidden className="absolute inset-y-0 left-0 hidden w-[4%] bg-gradient-to-r from-[#070606] to-transparent 2xl:block" />
+          <div aria-hidden className="absolute inset-y-0 right-0 hidden w-[4%] bg-gradient-to-l from-[#070606] to-transparent 2xl:block" />
         </div>
 
-        <div className="relative -mt-10 px-5 text-center md:-mt-20">
+        <div className="relative mt-5 px-5 text-center md:mt-8">
           <motion.h1
             className="nk-display text-[1.75rem] sm:text-4xl md:text-6xl"
             initial={{ opacity: 0, y: 16 }}
@@ -128,13 +126,12 @@ function EmptyState({ seriesName, characterName, onReset }: { seriesName: string
       </p>
       <h2 className="nk-display mt-3 text-xl md:text-2xl">Being forged</h2>
       <p className="mx-auto mt-3 max-w-[40ch] text-[#F4F1EA]/70">
-        {`New ${subject} katanas are on their way. Message us on WhatsApp and we'll tell you the moment they land.`}
+        {`New ${subject} katanas are on their way. Contact us and we'll tell you the moment they land.`}
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-        <a href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener noreferrer" className="btn-blood !px-5 !py-3">
-          <MessageCircle className="size-4" />
+        <Link href="/contact" className="btn-blood !px-5 !py-3">
           Notify me
-        </a>
+        </Link>
         {onReset ? (
           <button type="button" onClick={onReset} className="nk-chip">
             Show all

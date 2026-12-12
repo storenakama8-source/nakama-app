@@ -4,13 +4,18 @@ import SeriesGrid from "@/components/sections/SeriesGrid";
 import FeaturedKatanas from "@/components/sections/FeaturedKatanas";
 import NakamaCrew from "@/components/sections/NakamaCrew";
 import ReviewsSection from "@/components/sections/ReviewsSection";
+import AccessoriesRow from "@/components/sections/AccessoriesRow";
 import { getProducts } from "@/lib/wordpress";
-import { isKatana, toKatanaCard } from "@/lib/katanas";
+import { isKatana, toAccessoryCards, toKatanaCard } from "@/lib/katanas";
 
 export default async function Home() {
-  // Featured = katanas that belong to a series first, then the rest. Max 4.
-  const katanas = (await getProducts()).filter(isKatana).map(toKatanaCard);
-  const featured = [...katanas.filter((k) => k.seriesSlug), ...katanas.filter((k) => !k.seriesSlug)].slice(0, 4);
+  const products = await getProducts();
+  const katanas = products.filter(isKatana).map(toKatanaCard);
+  const accessories = toAccessoryCards(products);
+  // Featured = the first in-stock katana of each series, then the rest. Max 4.
+  const inStock = katanas.filter((k) => !k.soldOut);
+  const firstOfSeries = inStock.filter((k, i) => k.seriesSlug && inStock.findIndex((o) => o.seriesSlug === k.seriesSlug) === i);
+  const featured = [...firstOfSeries, ...inStock.filter((k) => !firstOfSeries.includes(k))].slice(0, 4);
 
   return (
     <>
@@ -18,6 +23,7 @@ export default async function Home() {
       <TrustBar />
       <SeriesGrid />
       <FeaturedKatanas products={featured} />
+      <AccessoriesRow products={accessories} />
       <ReviewsSection />
       <NakamaCrew />
     </>

@@ -54,7 +54,7 @@ const yuji = localFont({
 export const metadata: Metadata = {
   title: "Nakama Store Morocco — Premium Anime Katanas",
   description:
-    "Morocco's main destination for premium katanas inspired by the greatest anime universes — One Piece, Demon Slayer, Naruto, Bleach. Delivery across Morocco, cash on delivery.",
+    "Morocco's main destination for premium katanas inspired by the greatest anime universes — One Piece, Demon Slayer, Naruto, Bleach. Delivery across Morocco in 24–48h.",
   keywords: ["katana", "anime katana", "Morocco", "One Piece", "Demon Slayer", "Naruto", "Bleach", "Nakama Store"],
 };
 

@@ -53,8 +53,7 @@ export default function AboutPage() {
           </p>
           <p>
             So we went looking for blades worthy of those moments, and brought them to Morocco. Today we deliver
-            display katanas from the greatest series to fans in every city, and you only pay when your
-            katana is in your hands.
+            display katanas from the greatest series to fans in every city.
           </p>
           <p className="nk-serif text-xl text-[#F4F1EA] md:text-2xl">&ldquo;Not just a store — a crew.&rdquo;</p>
         </div>

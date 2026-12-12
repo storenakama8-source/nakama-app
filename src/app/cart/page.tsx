@@ -112,7 +112,6 @@ export default function CartPage() {
                 Checkout
                 <ArrowRight className="size-4" />
               </Link>
-              <p className="mt-3 text-center text-xs text-white/45">Cash on delivery · No online payment</p>
               <ul className="mt-5 space-y-2 border-t border-white/10 pt-5 text-xs text-white/55">
                 <li className="flex items-center gap-2"><Truck className="size-4 text-[var(--blood)]" /> Delivery in 24–48h across Morocco · {SHIPPING_FEE} DH per order</li>
                 <li className="flex items-center gap-2"><Package className="size-4 text-[var(--blood)]" /> Secure, display-ready packaging</li>

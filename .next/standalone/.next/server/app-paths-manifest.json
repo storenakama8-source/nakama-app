@@ -2,6 +2,7 @@
   "/_not-found/page": "app/_not-found/page.js",
   "/_global-error/page": "app/_global-error/page.js",
   "/api/contact/route": "app/api/contact/route.js",
+  "/api/coupon/route": "app/api/coupon/route.js",
   "/api/order/route": "app/api/order/route.js",
   "/api/revalidate/route": "app/api/revalidate/route.js",
   "/apple-icon.png/route": "app/apple-icon.png/route.js",
@@ -14,10 +15,10 @@
   "/catalogue/page": "app/catalogue/page.js",
   "/checkout/page": "app/checkout/page.js",
   "/hero/page": "app/hero/page.js",
-  "/collections/mystery-box/page": "app/collections/mystery-box/page.js",
-  "/privacy/page": "app/privacy/page.js",
-  "/quality/page": "app/quality/page.js",
   "/cart/page": "app/cart/page.js",
   "/contact/page": "app/contact/page.js",
-  "/thank-you/page": "app/thank-you/page.js"
+  "/collections/mystery-box/page": "app/collections/mystery-box/page.js",
+  "/thank-you/page": "app/thank-you/page.js",
+  "/privacy/page": "app/privacy/page.js",
+  "/quality/page": "app/quality/page.js"
 }

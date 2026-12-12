@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ShoppingCart, Menu, X, Search, ChevronRight, MessageCircle, AtSign, Mail } from "lucide-react";
+import { ShoppingCart, Menu, X, Search, ChevronRight, AtSign, Mail } from "lucide-react";
 import { useCart } from "@/components/providers/CartProvider";
 import { SERIES } from "@/data/series";
 import { site } from "@/data/site";
@@ -18,7 +18,6 @@ const NAV_LINKS = [
 ];
 
 const CONTACTS = [
-  { icon: MessageCircle, label: "WhatsApp", href: `https://wa.me/${site.whatsapp.replace(/\D/g, "")}`, external: true },
   { icon: AtSign, label: "Instagram", href: site.instagram, external: true },
   { icon: Mail, label: "nakama.store.morocco@gmail.com", href: "mailto:nakama.store.morocco@gmail.com", external: false },
 ];
@@ -97,7 +96,7 @@ export default function Navbar() {
           <div className="flex flex-1 justify-center">
             <Link href="/" aria-label="Nakama Store — home" className="inline-flex">
               <Image
-                src="/images/redesign/logo-light-sm.webp"
+                src="/images/redesign/logo-nakama-sm.webp"
                 alt="Nakama"
                 width={360}
                 height={107}
@@ -154,7 +153,7 @@ function MenuDrawer({ onClose, totalCount }: { onClose: () => void; totalCount: 
         <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-[radial-gradient(circle,rgba(215,20,31,0.35),transparent_65%)]" />
 
         <div className="relative flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
-          <Image src="/images/redesign/logo-light-sm.webp" alt="Nakama" width={360} height={107} className="h-9 w-auto" />
+          <Image src="/images/redesign/logo-nakama-sm.webp" alt="Nakama" width={360} height={107} className="h-9 w-auto" />
           <button className={iconBtn} onClick={onClose} aria-label="Close menu">
             <X className="size-5" />
           </button>

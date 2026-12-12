@@ -1,10 +1,10 @@
 "use client";
 
-import { Suspense, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { CheckCircle2, Gift, MessageCircle, PhoneCall, Truck, PackageCheck } from "lucide-react";
+import { CheckCircle2, Gift, MessageCircle, PhoneCall, Truck } from "lucide-react";
 import PageHero from "@/components/shared/PageHero";
 import InstagramPopup from "@/components/ui/InstagramPopup";
 import { site } from "@/data/site";
@@ -38,10 +38,11 @@ function parse(raw: string | null): StoredOrder | null {
   }
 }
 
+const REDIRECT_SECONDS = 4;
+
 const STEPS = [
   { Icon: PhoneCall, title: "We call you", body: "Our team confirms your order and address by phone or WhatsApp." },
   { Icon: Truck, title: "Fast delivery", body: "Your order arrives in 24–48h anywhere in Morocco." },
-  { Icon: PackageCheck, title: "Pay on delivery", body: "Check your package, then pay the courier in cash." },
 ];
 
 function ThankYouContent() {
@@ -58,6 +59,38 @@ function ThankYouContent() {
       (order ? `\n${order.items.map((i) => `• ${i.name} x${i.quantity}`).join("\n")}\nTotal: ${order.total} DH` : "") +
       `\n\nPlease confirm my order. شكراً!`,
   );
+  const waHref = `https://wa.me/${site.whatsapp}?text=${waMsg}`;
+
+  /* After a new order, send the customer to WhatsApp to confirm it (once per order). */
+  const flagKey = orderId ? `nakama-wa-sent-${orderId}` : "";
+  const alreadySent = useSyncExternalStore(
+    noop,
+    () => {
+      try {
+        return !flagKey || sessionStorage.getItem(flagKey) === "1";
+      } catch {
+        return false;
+      }
+    },
+    () => true,
+  );
+  const [cancelled, setCancelled] = useState(false);
+  const [left, setLeft] = useState(REDIRECT_SECONDS);
+  const redirecting = !alreadySent && !cancelled;
+
+  useEffect(() => {
+    if (!redirecting) return;
+    const t = setInterval(() => setLeft((n) => n - 1), 1000);
+    return () => clearInterval(t);
+  }, [redirecting]);
+
+  useEffect(() => {
+    if (!redirecting || left > 0) return;
+    try {
+      sessionStorage.setItem(flagKey, "1");
+    } catch {}
+    window.location.href = waHref;
+  }, [redirecting, left, flagKey, waHref]);
 
   return (
     <>
@@ -89,8 +122,17 @@ function ThankYouContent() {
             ))}
           </ol>
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <a href={`https://wa.me/${site.whatsapp}?text=${waMsg}`} target="_blank" rel="noopener noreferrer" className="btn-blood flex-1">
+          {redirecting && (
+            <p role="status" className="mt-8 rounded-lg border border-[#25D366]/40 bg-[#25D366]/[0.08] p-3 text-sm text-[#F4F1EA]/85">
+              Opening WhatsApp in {Math.max(left, 0)}s to confirm your order…{" "}
+              <button type="button" onClick={() => setCancelled(true)} className="underline underline-offset-2 hover:text-white">
+                Stay here
+              </button>
+            </p>
+          )}
+
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <a href={waHref} className="btn-blood flex-1">
               <MessageCircle className="size-4" />
               Confirm on WhatsApp
             </a>
@@ -126,7 +168,7 @@ function ThankYouContent() {
               </li>
             </ul>
             <div className="mt-5 flex items-baseline justify-between border-t border-white/10 pt-4">
-              <span className="font-semibold">To pay on delivery</span>
+              <span className="font-semibold">Total</span>
               <span className="text-2xl font-bold">{order.total} DH</span>
             </div>
           </aside>

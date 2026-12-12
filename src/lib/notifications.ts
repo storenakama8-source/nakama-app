@@ -73,7 +73,7 @@ function buildEmailHtml(d: OrderNotificationData): string {
   </table>
   ${d.total != null ? `<p style="margin-top:12px;font-size:16px"><strong>Estimated total: ${d.total} DH</strong></p>` : ""}
   <p style="margin-top:24px;font-size:13px;color:#888">
-    Delivery: 24H–48H · Shipping ${d.shipping ?? 0} DH · Cash on delivery<br>
+    Delivery: 24H–48H · Shipping ${d.shipping ?? 0} DH<br>
     Call the customer to confirm the order.
   </p>
 </body>

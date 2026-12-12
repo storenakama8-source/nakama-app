@@ -2,12 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDownUp, MessageCircle } from "lucide-react";
+import { ArrowDownUp } from "lucide-react";
 import BloodTitle from "@/components/shared/BloodTitle";
 import KatanaCard from "@/components/product/KatanaCard";
 import type { KatanaCardItem } from "@/lib/katanas";
 import { SERIES } from "@/data/series";
-import { site } from "@/data/site";
+import Link from "next/link";
 
 type Sort = "featured" | "price-asc" | "price-desc";
 
@@ -89,12 +89,11 @@ export default function CatalogueClient({ katanas }: { katanas: KatanaCardItem[]
           </p>
           <h2 className="nk-display mt-3 text-xl md:text-2xl">New blades are being forged</h2>
           <p className="mx-auto mt-3 max-w-[40ch] text-[#F4F1EA]/70">
-            The collection is being restocked. Message us on WhatsApp to reserve yours.
+            The collection is being restocked. Contact us to reserve yours.
           </p>
-          <a href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener noreferrer" className="btn-blood mt-6 !px-5 !py-3">
-            <MessageCircle className="size-4" />
-            Ask on WhatsApp
-          </a>
+          <Link href="/contact" className="btn-blood mt-6 !px-5 !py-3">
+            Contact us
+          </Link>
         </div>
       )}
     </section>

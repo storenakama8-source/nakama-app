@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const d = toKatanaDetail(p);
   return {
     title: `${d.name}${d.character ? ` (${d.character})` : ""} — Nakama Store Morocco`,
-    description: d.summary || `${d.name}${d.seriesName ? ` — ${d.seriesName} katana` : ""}. Delivery across Morocco, cash on delivery.`,
+    description: d.summary || `${d.name}${d.seriesName ? ` — ${d.seriesName} katana` : ""}. Delivery across Morocco in 24–48h.`,
     openGraph: d.image ? { images: [d.image] } : undefined,
   };
 }

@@ -91,9 +91,6 @@ export default function SeriesGrid({ id = "series", as = "h2" }: { id?: string; 
                 aria-hidden
                 className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent transition-transform duration-1000 ease-out group-hover:translate-x-full"
               />
-              <span className="absolute bottom-[9%] left-[5%] rounded-full border border-white/25 bg-black/50 px-3 py-1 text-xs font-semibold tracking-wide text-white backdrop-blur-sm">
-                399 DH
-              </span>
               <span className="absolute bottom-[9%] right-[5%] grid size-9 place-items-center rounded-full border border-white/25 bg-black/40 text-white backdrop-blur-sm transition-all duration-300 group-hover:border-[var(--blood)] group-hover:bg-[var(--blood)]">
                 <ChevronRight className="size-5" />
               </span>

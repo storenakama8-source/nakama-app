@@ -9,7 +9,7 @@ import CatalogueClient from "./CatalogueClient";
 export const metadata: Metadata = {
   title: "Catalogue — Nakama Store Morocco",
   description:
-    "Every katana in one place: One Piece, Demon Slayer, Naruto and Bleach. Delivery across Morocco, cash on delivery.",
+    "Every katana in one place: One Piece, Demon Slayer, Naruto and Bleach. Delivery across Morocco in 24–48h.",
 };
 
 export default async function CataloguePage() {

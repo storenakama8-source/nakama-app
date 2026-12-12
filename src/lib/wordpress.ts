@@ -16,6 +16,8 @@ export interface WCProduct {
   price?: string | null;
   regularPrice?: string | null;
   salePrice?: string | null;
+  /** IN_STOCK / OUT_OF_STOCK / ON_BACKORDER (simple products) */
+  stockStatus?: string | null;
 }
 
 interface ProductsData {
@@ -31,6 +33,31 @@ interface ProductData {
 import { formatPrice, stripHtml } from "./format";
 
 export { formatPrice, stripHtml };
+
+/* ── Display order ───────────────────────────────────────── */
+
+/** Order requested by the client inside each series; products not listed keep WooCommerce's order, after these. */
+const DISPLAY_ORDER = [
+  // One Piece
+  "wado-ichimonji",
+  "shusui",
+  "sandai-kitetsu",
+  "enma",
+  "pack-3-zoro",
+  // Demon Slayer
+  "tanjiro-nichirin-katana",
+  "rengoku-katana",
+  "zenitsu-katana",
+  "shinobu-katana",
+];
+
+function sortForDisplay(products: WCProduct[]): WCProduct[] {
+  const rank = (slug: string) => {
+    const i = DISPLAY_ORDER.indexOf(slug);
+    return i === -1 ? DISPLAY_ORDER.length : i;
+  };
+  return [...products].sort((a, b) => rank(a.slug) - rank(b.slug));
+}
 
 /* ── Disk cache (server-side only) ───────────────────────── */
 
@@ -98,7 +125,7 @@ const ACCESSORY_FALLBACK: AccessoryProduct[] = [
 export async function getProducts(): Promise<WCProduct[]> {
   try {
     const data = await fetchGraphQL<ProductsData>(GET_PRODUCTS, undefined, 1800);
-    const products = data.products?.nodes ?? [];
+    const products = sortForDisplay(data.products?.nodes ?? []);
     if (products.length > 0) writeCache(products);
     return products;
   } catch (err) {
@@ -145,4 +172,14 @@ export async function getProductBySlug(slug: string): Promise<WCProduct | null> 
     if (cached) return cached.find((p) => p.slug === slug) ?? null;
     return null;
   }
+}
+
+/** Slug → WooCommerce product. Uses the cached catalogue first, then a direct lookup. */
+export async function resolveProducts(slugs: string[]): Promise<Map<string, WCProduct>> {
+  const all = await getProducts();
+  const found = new Map(all.filter((p) => slugs.includes(p.slug)).map((p) => [p.slug, p]));
+  const missing = slugs.filter((s) => !found.has(s));
+  const lookups = await Promise.all(missing.map((s) => getProductBySlug(s)));
+  lookups.forEach((p, i) => p && found.set(missing[i], p));
+  return found;
 }

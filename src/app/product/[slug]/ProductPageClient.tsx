@@ -7,10 +7,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import {
-  ChevronLeft,
-  ChevronRight,
   ChevronRight as Crumb,
-  MessageCircle,
   ShieldCheck,
   ShoppingCart,
   Truck,
@@ -25,7 +22,6 @@ import BloodTitle from "@/components/shared/BloodTitle";
 import KatanaCard from "@/components/product/KatanaCard";
 import TrustBar from "@/components/sections/TrustBar";
 import type { KatanaCardItem, KatanaDetail } from "@/lib/katanas";
-import { site } from "@/data/site";
 import { packChoiceLabel, sortPackChoice } from "@/lib/packs";
 
 export interface PackPicker {
@@ -60,7 +56,7 @@ export default function ProductPageClient({
   const gallery = product.gallery.length ? product.gallery : [];
   const [picked, setPicked] = useState<string[]>([]);
   const [pickError, setPickError] = useState(false);
-  const canBuy = product.price != null;
+  const canBuy = product.price != null && !product.soldOut;
   const packReady = !pack || picked.length === pack.pick;
   const choice = pack ? sortPackChoice(product.slug, picked) : undefined;
 
@@ -93,11 +89,6 @@ export default function ProductPageClient({
     else toast.success(`${product.name}${choice ? ` (${packChoiceLabel(product.slug, choice)})` : ""} × ${qty} added to cart`, { action: { label: "View cart", onClick: () => router.push("/cart") } });
   }
 
-  const waText = encodeURIComponent(
-    `Hello Nakama Store! I'd like to order: ${product.name}${
-      choice?.length ? ` (${packChoiceLabel(product.slug, choice)})` : product.character ? ` (${product.character})` : ""
-    } × ${qty}`,
-  );
 
   return (
     <>
@@ -132,53 +123,33 @@ export default function ProductPageClient({
         <div className="grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
           {/* ── Gallery ───────────────────────────── */}
           <div className="min-w-0">
+            {/* Frame hugs the photo (no letterbox); switch photos with the thumbnails */}
             <div
-              className="nk-card relative aspect-[4/3] cursor-zoom-in"
+              className="nk-card relative cursor-zoom-in overflow-hidden"
               onMouseMove={(e) => {
                 const r = e.currentTarget.getBoundingClientRect();
                 setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
               }}
               onMouseLeave={() => setZoom(null)}
             >
-              <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,rgba(215,20,31,0.28),transparent_60%)]" />
               <AnimatePresence initial={false} mode="popLayout">
                 {gallery[active] ? (
-                  <motion.div key={gallery[active]} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
+                  <motion.div key={gallery[active]} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
                     <Image
                       src={gallery[active]}
                       alt={`${product.name}${active ? ` — view ${active + 1}` : ""}`}
-                      fill
+                      width={1600}
+                      height={900}
                       sizes="(min-width: 1024px) 55vw, 100vw"
                       loading="eager"
-                      className="object-contain p-3 transition-transform duration-300 ease-out"
+                      className="block h-auto w-full transition-transform duration-300 ease-out"
                       style={zoom ? { transform: "scale(1.8)", transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
                     />
                   </motion.div>
                 ) : (
-                  <div className="absolute inset-0 grid place-items-center text-white/40">No photo yet</div>
+                  <div className="grid aspect-[16/9] place-items-center text-white/40">No photo yet</div>
                 )}
               </AnimatePresence>
-
-              {gallery.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    aria-label="Previous photo"
-                    onClick={() => setActive((i) => (i - 1 + gallery.length) % gallery.length)}
-                    className="absolute left-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-white backdrop-blur transition hover:bg-[var(--blood)]"
-                  >
-                    <ChevronLeft className="size-5" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Next photo"
-                    onClick={() => setActive((i) => (i + 1) % gallery.length)}
-                    className="absolute right-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-white backdrop-blur transition hover:bg-[var(--blood)]"
-                  >
-                    <ChevronRight className="size-5" />
-                  </button>
-                </>
-              )}
             </div>
 
             {gallery.length > 1 && (
@@ -224,6 +195,11 @@ export default function ProductPageClient({
                   {product.compareAt && product.price && (
                     <span className="rounded-full bg-[var(--blood)] px-2.5 py-0.5 text-xs font-bold text-white">
                       −{Math.round((1 - product.price / product.compareAt) * 100)}%
+                    </span>
+                  )}
+                  {product.soldOut && (
+                    <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.16em] text-white ring-1 ring-white/25">
+                      Sold out
                     </span>
                   )}
                 </>
@@ -294,17 +270,8 @@ export default function ProductPageClient({
             </div>
             <button type="button" onClick={() => add(true)} disabled={!canBuy} className="btn-blood mt-3 w-full disabled:opacity-40">
               <Zap className="size-4" />
-              Buy now — pay on delivery
+              {product.soldOut ? "Sold out" : "Buy now"}
             </button>
-            <a
-              href={`https://wa.me/${site.whatsapp}?text=${waText}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center justify-center gap-2 text-sm text-white/60 transition hover:text-white"
-            >
-              <MessageCircle className="size-4 text-[#25D366]" />
-              Or order on WhatsApp
-            </a>
 
             <ul className="mt-8 grid grid-cols-2 gap-3">
               {PERKS.map(({ Icon, title, sub }) => (

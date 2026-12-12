@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 const SECTIONS = [
   {
     title: "Information we collect",
-    body: "When you place an order or send us a message, we collect your name, phone number (WhatsApp), city and delivery address. We do not collect payment information — all orders are paid in cash on delivery.",
+    body: "When you place an order or send us a message, we collect your name, phone number (WhatsApp), city and delivery address. We do not collect any card or bank details on this website.",
   },
   {
     title: "How we use your information",

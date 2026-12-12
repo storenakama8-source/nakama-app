@@ -2,6 +2,7 @@
   "/_not-found/page": "/_not-found",
   "/_global-error/page": "/_global-error",
   "/api/contact/route": "/api/contact",
+  "/api/coupon/route": "/api/coupon",
   "/api/order/route": "/api/order",
   "/api/revalidate/route": "/api/revalidate",
   "/apple-icon.png/route": "/apple-icon.png",
@@ -14,10 +15,10 @@
   "/catalogue/page": "/catalogue",
   "/checkout/page": "/checkout",
   "/hero/page": "/hero",
-  "/collections/mystery-box/page": "/collections/mystery-box",
-  "/privacy/page": "/privacy",
-  "/quality/page": "/quality",
   "/cart/page": "/cart",
   "/contact/page": "/contact",
-  "/thank-you/page": "/thank-you"
+  "/collections/mystery-box/page": "/collections/mystery-box",
+  "/thank-you/page": "/thank-you",
+  "/privacy/page": "/privacy",
+  "/quality/page": "/quality"
 }

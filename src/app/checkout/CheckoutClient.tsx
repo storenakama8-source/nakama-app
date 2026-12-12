@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { User, Phone, MapPin, Building2, Loader2, Gift, ShieldCheck, Truck, Lock, ArrowRight, ShoppingCart } from "lucide-react";
+import { User, Phone, MapPin, Building2, Loader2, Gift, ShieldCheck, Truck, Lock, ArrowRight, ShoppingCart, Tag, X } from "lucide-react";
 import { lineKey, useCart } from "@/components/providers/CartProvider";
 import { packChoiceLabel } from "@/lib/packs";
 import PageHero from "@/components/shared/PageHero";
@@ -30,6 +30,13 @@ interface Props {
   accessories: AccessoryProduct[];
   /** Items from legacy ?product= / ?black=&white= links */
   prefill: PrefillItem[];
+}
+
+interface Coupon {
+  code: string;
+  discount: number;
+  freeShipping: boolean;
+  label: string;
 }
 
 type Errors = Partial<Record<"fullName" | "phone" | "city" | "address" | "cart", string>>;
@@ -98,8 +105,70 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
   const lines = useMemo(() => items.map((i) => ({ ...i, unit: prices[i.slug] ?? i.price })), [items, prices]);
   const katanaTotal = lines.reduce((s, l) => s + l.unit * l.qty, 0);
   const accTotal = accs.reduce((s, a) => s + a.price * (accQty[a.slug] ?? 0), 0);
-  const shipping = items.length ? SHIPPING_FEE : 0;
-  const total = katanaTotal + accTotal + shipping;
+  /* ── Promo code (WooCommerce coupon, checked by /api/coupon) ── */
+  const orderItems = useMemo(
+    () => [
+      ...items.map((i) => ({ slug: i.slug, quantity: i.qty, ...(i.options?.length ? { options: i.options } : {}) })),
+      ...accs.filter((a) => (accQty[a.slug] ?? 0) > 0).map((a) => ({ slug: a.slug, quantity: accQty[a.slug] })),
+    ],
+    [items, accs, accQty],
+  );
+  const [promo, setPromo] = useState("");
+  const [coupon, setCoupon] = useState<Coupon | null>(null);
+  const [promoErr, setPromoErr] = useState("");
+  const [promoBusy, setPromoBusy] = useState(false);
+  const itemsKey = JSON.stringify(orderItems);
+  const checkedKey = useRef(itemsKey);
+
+  async function checkCoupon(code: string): Promise<Coupon | string> {
+    try {
+      const res = await fetch("/api/coupon", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, items: orderItems.map(({ slug, quantity }) => ({ slug, quantity })) }),
+      });
+      const d = await res.json();
+      return d?.ok ? { code: d.code, discount: d.discount, freeShipping: d.freeShipping, label: d.label } : d?.error ?? "Invalid promo code.";
+    } catch {
+      return "Network error. Please try again.";
+    }
+  }
+
+  async function applyPromo() {
+    if (!promo.trim() || !orderItems.length) return;
+    setPromoBusy(true);
+    setPromoErr("");
+    const r = await checkCoupon(promo.trim());
+    setPromoBusy(false);
+    if (typeof r === "string") setPromoErr(r);
+    else {
+      checkedKey.current = itemsKey;
+      setCoupon(r);
+      setPromo("");
+    }
+  }
+
+  // Cart changed while a code is applied → recompute the discount
+  useEffect(() => {
+    if (!coupon || checkedKey.current === itemsKey) return;
+    checkedKey.current = itemsKey;
+    let live = true;
+    checkCoupon(coupon.code).then((r) => {
+      if (!live) return;
+      if (typeof r === "string") {
+        setCoupon(null);
+        setPromoErr(r);
+      } else setCoupon(r);
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemsKey, coupon?.code]);
+
+  const discount = coupon ? Math.min(coupon.discount, katanaTotal + accTotal) : 0;
+  const shipping = items.length && !coupon?.freeShipping ? SHIPPING_FEE : 0;
+  const total = katanaTotal + accTotal - discount + shipping;
   const hasGift = BUNDLE_RULE.requires.every((s) => items.some((i) => i.slug === s));
 
   /* ── Form ── */
@@ -126,20 +195,19 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
     setLoading(true);
     setApiErr("");
 
-    const orderItems = [
-      ...items.map((i) => ({ slug: i.slug, quantity: i.qty, ...(i.options?.length ? { options: i.options } : {}) })),
-      ...accs.filter((a) => (accQty[a.slug] ?? 0) > 0).map((a) => ({ slug: a.slug, quantity: accQty[a.slug] })),
-    ];
-
     try {
       const res = await fetch("/api/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, items: orderItems }),
+        body: JSON.stringify({ ...form, items: orderItems, ...(coupon ? { coupon: coupon.code } : {}) }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setApiErr(data.error ?? "Something went wrong. Please try again or order on WhatsApp.");
+        if (data.couponError) {
+          setCoupon(null);
+          setPromoErr(data.error);
+        }
+        setApiErr(data.error ?? "Something went wrong. Please try again.");
         return;
       }
       try {
@@ -151,6 +219,7 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
             items: [
               ...lines.map((l) => ({ name: l.options?.length ? `${l.name} (${packChoiceLabel(l.slug, l.options)})` : l.name, quantity: l.qty, price: l.unit })),
               ...accs.filter((a) => (accQty[a.slug] ?? 0) > 0).map((a) => ({ name: a.name, quantity: accQty[a.slug], price: a.price })),
+              ...(discount > 0 && coupon ? [{ name: `Promo code ${coupon.code.toUpperCase()}`, quantity: 1, price: -discount }] : []),
             ],
             gift: data.gift ?? null,
             shipping,
@@ -187,7 +256,7 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
 
   return (
     <>
-      <PageHero title="Checkout" kanji="注文" size="sm" kicker={`Cash on delivery · Delivery ${SHIPPING_FEE} DH`} />
+      <PageHero title="Checkout" kanji="注文" size="sm" kicker={`Delivery ${SHIPPING_FEE} DH · 24–48h across Morocco`} />
 
       <form onSubmit={submit} noValidate className="mx-auto grid max-w-6xl gap-8 px-4 pb-20 md:px-8 lg:grid-cols-[1fr_400px]">
         <div className="flex flex-col gap-8">
@@ -257,6 +326,54 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
             ))}
           </ul>
 
+          {/* Promo code */}
+          {!coupon && (
+            <div className="mt-6 border-t border-white/10 pt-5">
+              <label htmlFor="promo" className="text-xs font-semibold uppercase tracking-[0.16em] text-white/60">
+                Promo code
+              </label>
+              <div className="mt-2 flex gap-2">
+                <div className="relative flex-1">
+                  <Tag className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/40" />
+                  <input
+                    id="promo"
+                    value={promo}
+                    onChange={(e) => {
+                      setPromo(e.target.value);
+                      setPromoErr("");
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        applyPromo();
+                      }
+                    }}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    maxLength={50}
+                    placeholder="Enter your code"
+                    aria-invalid={!!promoErr}
+                    aria-describedby={promoErr ? "promo-err" : undefined}
+                    className="h-11 w-full rounded-lg border border-white/15 bg-white/[0.03] pl-9 pr-3 text-sm uppercase text-[#F4F1EA] placeholder:normal-case placeholder:text-white/35 focus:border-[var(--blood)] focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={applyPromo}
+                  disabled={promoBusy || !promo.trim() || !items.length}
+                  className="nk-chip flex h-11 items-center !rounded-lg !px-4 disabled:opacity-40"
+                >
+                  {promoBusy ? <Loader2 className="size-4 animate-spin" /> : "Apply"}
+                </button>
+              </div>
+              {promoErr && (
+                <p id="promo-err" role="alert" className="mt-2 text-xs text-[#ff5a63]">
+                  {promoErr}
+                </p>
+              )}
+            </div>
+          )}
+
           <dl className="mt-6 space-y-2.5 border-t border-white/10 pt-5 text-sm">
             <div className="flex justify-between text-white/70">
               <dt>Katanas</dt>
@@ -278,12 +395,23 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
                 </motion.div>
               )}
             </AnimatePresence>
+            {coupon && (
+              <div className="flex justify-between text-white/70">
+                <dt className="flex items-center gap-1.5">
+                  <Tag className="size-4 text-[var(--blood)]" /> {coupon.code.toUpperCase()}
+                  <button type="button" onClick={() => setCoupon(null)} aria-label="Remove promo code" className="rounded p-0.5 text-white/50 hover:text-white">
+                    <X className="size-3.5" />
+                  </button>
+                </dt>
+                <dd className="font-semibold text-[#4ade80]">{discount > 0 ? `−${discount} DH` : coupon.label}</dd>
+              </div>
+            )}
             <div className="flex justify-between text-white/70">
               <dt>Shipping</dt>
-              <dd className="text-[#F4F1EA]">{shipping} DH</dd>
+              <dd className="text-[#F4F1EA]">{shipping ? `${shipping} DH` : items.length ? "Free" : "0 DH"}</dd>
             </div>
             <div className="flex items-baseline justify-between border-t border-white/10 pt-4">
-              <dt className="font-semibold text-[#F4F1EA]">Total to pay on delivery</dt>
+              <dt className="font-semibold text-[#F4F1EA]">Total</dt>
               <dd className="text-2xl font-bold text-[#F4F1EA]">{total} DH</dd>
             </div>
           </dl>
@@ -299,7 +427,7 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
             {loading ? "Placing order…" : "Confirm order"}
           </button>
           <ul className="mt-4 space-y-1.5 text-xs text-white/50">
-            <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-[var(--blood)]" /> No online payment — pay when it arrives</li>
+            <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-[var(--blood)]" /> Your order is confirmed with you on WhatsApp</li>
             <li className="flex items-center gap-2"><Truck className="size-4 text-[var(--blood)]" /> Delivery in 24–48h across Morocco · {SHIPPING_FEE} DH per order</li>
           </ul>
         </aside>

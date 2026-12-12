@@ -1,0 +1,1 @@
+globalThis.__RSC_MANIFEST=(globalThis.__RSC_MANIFEST||{});globalThis.__RSC_MANIFEST["/api/coupon/route"]={"moduleLoading":{"prefix":"/_next/"},"ssrModuleMapping":{},"edgeSSRModuleMapping":{},"clientModules":{},"entryCSSFiles":{"/Users/mac/Desktop/Younes/YounessWeb Projects/Nakama/nakama-store-morocco/src/app/api/coupon/route":[]},"rscModuleMapping":{},"edgeRscModuleMapping":{}};

@@ -16,11 +16,12 @@ import {
   useTransform,
   type PanInfo,
 } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 
 const SLIDES = [
   {
     id: "nakama",
+    lang: "en",
     chars: { lg: "/images/redesign/hero-chars-1.webp", sm: "/images/redesign/hero-mobile-1.webp" },
     alt: "Zoro, Sasuke, Ichigo and Rengoku under a blood moon",
     /* 仲間 placement on mobile — sits in the gap between the heroes */
@@ -36,23 +37,25 @@ const SLIDES = [
     cta: { label: "Explore the collection", href: "/catalogue" },
   },
   {
+    /* Same welcome message in Arabic (client request) */
     id: "legends",
+    lang: "ar",
     chars: { lg: "/images/redesign/hero-chars-2.webp", sm: "/images/redesign/hero-mobile-2.webp" },
     alt: "Naruto, Ichigo, Luffy and Tanjiro ready for battle",
     kanjiMobile: "left-[6%] top-[33%]",
-    eyebrow: "Forged for",
-    title: "True Nakama",
+    eyebrow: "مرحبًا بك في",
+    title: "Nakama Store",
     body: (
       <>
-        One Piece, Demon Slayer, Naruto &amp; Bleach — <span className="nk-hl">DELIVERED TO YOUR DOOR</span>, pay on
-        delivery.
+        وجهتك الأولى في المغرب للحصول على <span className="nk-hl">سيوف الكاتانا الفاخرة</span> المستوحاة من أعظم عوالم
+        الأنمي.
       </>
     ),
-    cta: { label: "Shop by series", href: "#series" },
+    cta: { label: "إكتشف مجموعتنا", href: "/catalogue" },
   },
 ] as const;
 
-const AUTOPLAY_MS = 7000;
+const AUTOPLAY_MS = 3000;
 
 /* Deterministic petal field (no Math.random → no hydration mismatch) */
 const PETALS = Array.from({ length: 16 }, (_, i) => ({
@@ -110,7 +113,7 @@ export default function BloodMoonHero() {
       ref={ref}
       aria-roledescription="carousel"
       aria-label="Featured"
-      className="relative isolate h-[calc(100svh-6.5rem)] min-h-[620px] overflow-hidden bg-black md:h-[calc(100svh-5.75rem)] md:min-h-[640px]"
+      className="relative isolate flex min-h-[calc(100svh-6.5rem)] flex-col justify-center overflow-hidden bg-black pb-8 pt-[4.5rem] md:block md:h-[calc(100svh-5.75rem)] md:min-h-[640px] md:p-0"
       onPointerMove={onPointerMove}
       onMouseLeave={() => {
         mx.set(0);
@@ -142,10 +145,27 @@ export default function BloodMoonHero() {
         transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
       />
 
+      {/* ── Mobile characters: in the flow, under the header, above the copy ── */}
+      <div aria-hidden className="relative -mb-12 grid w-full overflow-hidden md:hidden">
+        <AnimatePresence initial={false}>
+          <motion.img
+            key={slide.id}
+            src={slide.chars.sm}
+            alt=""
+            draggable={false}
+            className="w-full select-none [grid-area:1/1] [mask-image:linear-gradient(to_bottom,transparent,black_10%,black_62%,transparent_98%)]"
+            initial={{ opacity: 0, scale: 1.05 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduce ? 0 : 0.9, ease: [0.22, 1, 0.36, 1] }}
+          />
+        </AnimatePresence>
+      </div>
+
       {/* ── Layer 3: characters ───────────────────────────────
            Mobile: the full group artwork (IMG_2873 / IMG_2890) as in the mockup.
            Desktop: transparent cut-outs so the heroes float over the landscape. */}
-      <motion.div className="absolute inset-x-0 top-0 -z-10 h-full" style={{ y: charsY }}>
+      <motion.div className="absolute inset-x-0 top-0 -z-10 hidden h-full md:block" style={{ y: charsY }}>
         <AnimatePresence initial={false}>
           <motion.div
             key={slide.id}
@@ -172,7 +192,7 @@ export default function BloodMoonHero() {
       <motion.p
         aria-hidden
         lang="ja"
-        className={`pointer-events-none absolute ${slide.kanjiMobile} -z-0 transition-[left,top] duration-700 font-[family-name:var(--font-brush-jp)] text-[clamp(2.6rem,11vw,3.4rem)] leading-[1.05] text-[var(--blood)] [text-shadow:0_0_24px_rgba(215,20,31,0.55),0_2px_2px_rgba(0,0,0,0.8)] [writing-mode:vertical-rl] md:left-[37%] md:top-[44%] md:text-[clamp(3rem,4.4vw,4.6rem)]`}
+        className={`pointer-events-none absolute hidden md:block ${slide.kanjiMobile} -z-0 transition-[left,top] duration-700 font-[family-name:var(--font-brush-jp)] text-[clamp(2.6rem,11vw,3.4rem)] leading-[1.05] text-[var(--blood)] [text-shadow:0_0_24px_rgba(215,20,31,0.55),0_2px_2px_rgba(0,0,0,0.8)] [writing-mode:vertical-rl] md:left-[37%] md:top-[44%] md:text-[clamp(3rem,4.4vw,4.6rem)]`}
         style={{ x: kanjiX }}
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 0.95, y: 0 }}
@@ -205,12 +225,15 @@ export default function BloodMoonHero() {
 
       {/* ── Layer 6: copy ─────────────────────────────────── */}
       <motion.div
-        className="absolute inset-x-0 bottom-0 px-6 pb-14 text-center md:inset-y-0 md:left-[max(2rem,calc((100vw-80rem)/2))] md:right-auto md:flex md:w-[40%] md:max-w-[560px] md:flex-col md:justify-center md:px-0 md:pb-0 md:text-left"
+        className="relative z-10 px-6 text-center md:absolute md:inset-y-0 md:left-[max(2rem,calc((100vw-80rem)/2))] md:right-auto md:flex md:w-[40%] md:max-w-[560px] md:flex-col md:justify-center md:px-0 md:pb-0 md:text-left"
         style={{ y: textY, opacity: textOpacity }}
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={slide.id}
+            lang={slide.lang}
+            dir={slide.lang === "ar" ? "rtl" : "ltr"}
+            className={slide.lang === "ar" ? "md:text-right" : undefined}
             initial="hidden"
             animate="show"
             exit="exit"
@@ -221,20 +244,42 @@ export default function BloodMoonHero() {
             }}
           >
             <Rise reduce={reduce}>
-              <p className="nk-display text-[1.65rem] !not-italic tracking-[0.08em] md:text-4xl">{slide.eyebrow}</p>
+              <p
+                className={
+                  slide.lang === "ar"
+                    ? "text-[1.9rem] font-semibold leading-tight text-[#F4F1EA] md:text-5xl"
+                    : "nk-display text-[1.65rem] !not-italic tracking-[0.08em] md:text-4xl"
+                }
+              >
+                {slide.eyebrow}
+              </p>
             </Rise>
             <Rise reduce={reduce}>
-              <h1 className="nk-display mt-1 whitespace-nowrap text-[clamp(1.7rem,8.6vw,2.6rem)] md:text-[clamp(2.8rem,4.3vw,4.4rem)]">{slide.title}</h1>
+              <h1 dir="ltr" className="nk-display mt-1 whitespace-nowrap text-[clamp(1.7rem,8.6vw,2.6rem)] md:text-[clamp(2.8rem,4.3vw,4.4rem)]">{slide.title}</h1>
             </Rise>
             <Rise reduce={reduce}>
-              <p className="mx-auto mt-4 max-w-[30ch] text-[1.05rem] leading-relaxed text-[#F4F1EA]/90 md:mx-0 md:max-w-[38ch] md:text-lg">
+              {/* 仲間 between two red rules (mobile; desktop keeps the floating vertical kanji) */}
+              <div aria-hidden className="mx-auto mt-2 flex max-w-[16rem] items-center gap-3 md:hidden">
+                <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[var(--blood)]" />
+                <span lang="ja" className="font-[family-name:var(--font-brush-jp)] text-2xl leading-none text-[var(--blood)] [text-shadow:0_0_14px_rgba(215,20,31,0.55)]">
+                  仲間
+                </span>
+                <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[var(--blood)]" />
+              </div>
+            </Rise>
+            <Rise reduce={reduce}>
+              <p className="mx-auto mt-3 max-w-[30ch] text-[1.05rem] leading-relaxed text-[#F4F1EA]/90 md:mx-0 md:max-w-[38ch] md:text-lg">
                 {slide.body}
               </p>
             </Rise>
             <Rise reduce={reduce}>
-              <Link href={slide.cta.href} className="btn-blood group mt-7 w-full max-w-[400px] md:w-auto">
+              <Link href={slide.cta.href} className={`btn-blood group mt-7 w-full max-w-[400px] md:w-auto ${slide.lang === "ar" ? "!text-base !tracking-normal" : ""}`}>
                 {slide.cta.label}
-                <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                {slide.lang === "ar" ? (
+                  <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1" />
+                ) : (
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                )}
               </Link>
             </Rise>
           </motion.div>

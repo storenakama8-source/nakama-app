@@ -20,6 +20,8 @@ export interface KatanaCardData {
   /** Regular price when on sale (shown struck through) */
   compareAt?: number | null;
   image: string | null;
+  /** Out of stock in WooCommerce: shown with a "Sold out" badge, can't be added to the cart */
+  soldOut?: boolean;
 }
 
 const WISHLIST_KEY = "nakama-wishlist";
@@ -73,8 +75,10 @@ export default function KatanaCard({
     window.dispatchEvent(new Event(WISHLIST_EVENT));
   }
 
+  const canBuy = product.price != null && !product.soldOut;
+
   function add() {
-    if (product.price == null) return;
+    if (!canBuy || product.price == null) return;
     addToCart({
       slug: product.slug,
       name: product.name,
@@ -98,10 +102,18 @@ export default function KatanaCard({
             alt=""
             fill
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-            className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+            className={cn(
+              "object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]",
+              product.soldOut && "opacity-60 grayscale-[60%]",
+            )}
           />
         ) : (
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(215,20,31,0.25),transparent_65%)]" />
+        )}
+        {product.soldOut && (
+          <span className="absolute left-2.5 top-2.5 z-10 rounded-full bg-black/75 px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.18em] text-white ring-1 ring-white/25">
+            Sold out
+          </span>
         )}
         {/* fade the photo into the card body */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[var(--ink)] to-transparent" />
@@ -153,9 +165,9 @@ export default function KatanaCard({
           <button
             type="button"
             onClick={add}
-            disabled={product.price == null}
-            className="btn-blood-icon disabled:opacity-40"
-            aria-label={`Add ${product.name} to cart`}
+            disabled={!canBuy}
+            className="btn-blood-icon disabled:cursor-not-allowed disabled:opacity-40"
+            aria-label={product.soldOut ? `${product.name} is sold out` : `Add ${product.name} to cart`}
           >
             <ShoppingCart className="size-[18px]" strokeWidth={2} />
           </button>

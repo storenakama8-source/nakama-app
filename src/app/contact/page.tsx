@@ -80,7 +80,7 @@ export default function ContactPage() {
           ))}
           <div className="flex items-start gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 text-sm text-white/60">
             <Clock className="mt-0.5 size-4 shrink-0 text-[var(--blood)]" />
-            <p>We reply every day, usually within a few hours. Delivery across Morocco in 24–48h, cash on delivery.</p>
+            <p>We reply every day, usually within a few hours. Delivery across Morocco in 24–48h.</p>
           </div>
         </aside>
 

@@ -32,6 +32,11 @@ export function toAmount(raw: string | null | undefined): number | null {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
+/** Marked "Out of stock" in WooCommerce. */
+export function isSoldOut(p: WCProduct): boolean {
+  return p.stockStatus === "OUT_OF_STOCK";
+}
+
 /** Active price (sale price wins), and the struck-through price when on sale. */
 export function pricing(p: WCProduct): { price: number | null; compareAt: number | null } {
   const sale = toAmount(p.salePrice);
@@ -70,6 +75,7 @@ export function toKatanaCard(p: WCProduct): KatanaCardItem {
     price: pricing(p).price,
     compareAt: pricing(p).compareAt,
     image: p.image?.sourceUrl ?? null,
+    soldOut: isSoldOut(p),
   };
 }
 

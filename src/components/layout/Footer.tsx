@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { MessageCircle, AtSign, Mail } from "lucide-react";
+import { AtSign, Mail } from "lucide-react";
 import { site } from "@/data/site";
 import { SERIES } from "@/data/series";
 
@@ -14,7 +14,6 @@ const PAGES = [
 ];
 
 const CONTACTS = [
-  { icon: MessageCircle, label: "WhatsApp", href: `https://wa.me/${site.whatsapp.replace(/\D/g, "")}`, external: true },
   { icon: AtSign, label: "Instagram", href: site.instagram, external: true },
   { icon: Mail, label: "nakama.store.morocco@gmail.com", href: "mailto:nakama.store.morocco@gmail.com", external: false },
 ];
@@ -37,7 +36,7 @@ export default function Footer() {
       <div className="mx-auto grid max-w-6xl gap-10 px-6 pb-56 pt-14 sm:grid-cols-2 md:grid-cols-4 md:pb-64">
         <div>
           <Link href="/" aria-label="Nakama Store — home" className="inline-block">
-            <Image src="/images/redesign/logo-light-sm.webp" alt="Nakama" width={360} height={107} className="h-11 w-auto" />
+            <Image src="/images/redesign/logo-nakama-sm.webp" alt="Nakama" width={360} height={107} className="h-11 w-auto" />
           </Link>
           <p className="mt-4 max-w-[30ch] text-sm leading-relaxed text-[#F4F1EA]/60">
             Morocco&apos;s main destination for premium katanas inspired by the greatest anime universes.

@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- pre-sized WebP banner with <picture> art direction */
 import type { Metadata } from "next";
 import { getProducts } from "@/lib/wordpress";
 import { isMysteryBox, toKatanaCard } from "@/lib/katanas";
@@ -7,7 +6,7 @@ import TrustBar from "@/components/sections/TrustBar";
 
 export const metadata: Metadata = {
   title: "Mystery Box — Nakama Store Morocco",
-  description: "A surprise katana from One Piece, Naruto, Bleach or Demon Slayer. Delivery across Morocco, cash on delivery.",
+  description: "A surprise katana from One Piece, Naruto, Bleach or Demon Slayer. Delivery across Morocco in 24–48h.",
 };
 
 /** Mystery Box "catalogue": same layout as a series collection, listing the products of the mystery-box category. */
@@ -24,15 +23,15 @@ export default async function MysteryBoxPage() {
               src="/images/redesign/banner-mystery-box-sm.webp"
               alt="Mystery Box collection"
               fetchPriority="high"
-              className="aspect-[1.55/1] w-full object-cover object-top md:aspect-[2.6/1] md:object-[center_25%] lg:aspect-[3.2/1]"
+              className="block h-auto w-full"
             />
           </picture>
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#070606] via-[#070606]/10 to-transparent" />
-          <div aria-hidden className="absolute inset-y-0 left-0 w-[8%] bg-gradient-to-r from-[#070606] to-transparent" />
-          <div aria-hidden className="absolute inset-y-0 right-0 w-[8%] bg-gradient-to-l from-[#070606] to-transparent" />
+          <div aria-hidden className="absolute inset-x-0 bottom-0 h-[18%] bg-gradient-to-t from-[#070606] to-transparent" />
+          <div aria-hidden className="absolute inset-y-0 left-0 hidden w-[4%] bg-gradient-to-r from-[#070606] to-transparent 2xl:block" />
+          <div aria-hidden className="absolute inset-y-0 right-0 hidden w-[4%] bg-gradient-to-l from-[#070606] to-transparent 2xl:block" />
         </div>
 
-        <div className="relative -mt-10 px-5 text-center md:-mt-20">
+        <div className="relative mt-5 px-5 text-center md:mt-8">
           <h1 className="nk-display nk-reveal text-[1.75rem] sm:text-4xl md:text-6xl">Mystery Box</h1>
           <div aria-hidden className="nk-rule mt-3" />
           <p className="mx-auto mt-4 max-w-[44ch] text-[0.98rem] leading-relaxed text-[#F4F1EA]/80 md:text-lg">
@@ -46,11 +45,11 @@ export default async function MysteryBoxPage() {
         </div>
       </header>
 
-      <section className="mx-auto max-w-6xl px-3 pb-16 pt-10 md:px-8 md:pb-24 md:pt-14">
+      <section className="mx-auto max-w-6xl px-3 pb-16 pt-6 md:px-8 md:pb-24 md:pt-10">
         {products.length > 0 ? (
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
             {products.map((p) => (
-              <li key={p.slug} className={products.length === 1 ? "col-span-2 mx-auto w-full max-w-sm md:col-span-3 lg:col-span-4" : undefined}>
+              <li key={p.slug}>
                 <KatanaCard product={p} />
               </li>
             ))}
