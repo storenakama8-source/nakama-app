@@ -1,5 +1,6 @@
 import { formatPrice, stripHtml, type WCProduct } from "@/lib/wordpress";
 import { classifyProduct } from "@/data/series";
+import { accessoryRank } from "@/lib/accessories";
 import type { KatanaCardData } from "@/components/product/KatanaCard";
 
 const NON_KATANA = new Set(["accessories", "uncategorized", "mystery-box"]);
@@ -45,20 +46,14 @@ export function pricing(p: WCProduct): { price: number | null; compareAt: number
   return { price: active, compareAt: sale && regular && regular > sale ? regular : null };
 }
 
-/** Display order of accessories (as listed by the client); unknown ones go last. */
-const ACCESSORY_ORDER = ["display-stand", "double-display-stand", "triple-katana-stand", "wall-mount"];
 
 /** Purchasable accessories (priced ones only — e.g. the gift card is excluded), in display order. */
 export function toAccessoryCards(products: WCProduct[]): KatanaCardItem[] {
-  const rank = (slug: string) => {
-    const i = ACCESSORY_ORDER.indexOf(slug);
-    return i === -1 ? ACCESSORY_ORDER.length : i;
-  };
   return products
     .filter(isAccessory)
     .map(toKatanaCard)
     .filter((a) => a.price != null)
-    .sort((a, b) => rank(a.slug) - rank(b.slug));
+    .sort((a, b) => accessoryRank(a.slug) - accessoryRank(b.slug));
 }
 
 export type KatanaCardItem = KatanaCardData & { seriesSlug?: string; characterSlug?: string };

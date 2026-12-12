@@ -36,7 +36,7 @@ export default function Footer() {
       <div className="mx-auto grid max-w-6xl gap-10 px-6 pb-56 pt-14 sm:grid-cols-2 md:grid-cols-4 md:pb-64">
         <div>
           <Link href="/" aria-label="Nakama Store — home" className="inline-block">
-            <Image src="/images/redesign/logo-nakama-sm.webp" alt="Nakama" width={360} height={107} className="h-11 w-auto" />
+            <Image src="/images/redesign/logo-nakama-v2-sm.webp" alt="Nakama" width={360} height={107} className="h-11 w-auto" />
           </Link>
           <p className="mt-4 max-w-[30ch] text-sm leading-relaxed text-[#F4F1EA]/60">
             Morocco&apos;s main destination for premium katanas inspired by the greatest anime universes.

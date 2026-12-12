@@ -40,7 +40,7 @@ export const SERIES: Series[] = [
     slug: "one-piece",
     name: "One Piece",
     tagline: "Legendary katanas inspired by the world of the Straw Hat Pirates.",
-    card: img("card-one-piece"),
+    card: img("card-one-piece-zoro"),
     banner: { ...img("banner-one-piece"), src4k: "/images/redesign/banner-one-piece-4k.webp" },
     glow: "rgba(230, 80, 20, 0.45)",
     characters: [

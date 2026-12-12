@@ -16,12 +16,11 @@ import {
   useTransform,
   type PanInfo,
 } from "framer-motion";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 const SLIDES = [
   {
     id: "nakama",
-    lang: "en",
     chars: { lg: "/images/redesign/hero-chars-1.webp", sm: "/images/redesign/hero-mobile-1.webp" },
     alt: "Zoro, Sasuke, Ichigo and Rengoku under a blood moon",
     /* 仲間 placement on mobile — sits in the gap between the heroes */
@@ -37,21 +36,22 @@ const SLIDES = [
     cta: { label: "Explore the collection", href: "/catalogue" },
   },
   {
-    /* Same welcome message in Arabic (client request) */
-    id: "legends",
-    lang: "ar",
+    /* Announces the new collection (client request) */
+    id: "new-collection",
     chars: { lg: "/images/redesign/hero-chars-2.webp", sm: "/images/redesign/hero-mobile-2.webp" },
     alt: "Naruto, Ichigo, Luffy and Tanjiro ready for battle",
     kanjiMobile: "left-[6%] top-[33%]",
-    eyebrow: "مرحبًا بك في",
-    title: "Nakama Store",
+    eyebrow: "",
+    title: "New Collection",
     body: (
       <>
-        وجهتك الأولى في المغرب للحصول على <span className="nk-hl">سيوف الكاتانا الفاخرة</span> المستوحاة من أعظم عوالم
-        الأنمي.
+        Discover our latest premium katana models across four legendary anime worlds:
+        <span className="nk-hl mt-1.5 block whitespace-nowrap text-[0.84rem] font-semibold tracking-wide md:text-base">
+          ONE PIECE • DEMON SLAYER • BLEACH • NARUTO
+        </span>
       </>
     ),
-    cta: { label: "إكتشف مجموعتنا", href: "/catalogue" },
+    cta: { label: "Explore the collection", href: "/catalogue" },
   },
 ] as const;
 
@@ -228,62 +228,60 @@ export default function BloodMoonHero() {
         className="relative z-10 px-6 text-center md:absolute md:inset-y-0 md:left-[max(2rem,calc((100vw-80rem)/2))] md:right-auto md:flex md:w-[40%] md:max-w-[560px] md:flex-col md:justify-center md:px-0 md:pb-0 md:text-left"
         style={{ y: textY, opacity: textOpacity }}
       >
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={slide.id}
-            lang={slide.lang}
-            dir={slide.lang === "ar" ? "rtl" : "ltr"}
-            className={slide.lang === "ar" ? "md:text-right" : undefined}
-            initial="hidden"
-            animate="show"
-            exit="exit"
-            variants={{
-              hidden: {},
-              show: { transition: { staggerChildren: reduce ? 0 : 0.09, delayChildren: 0.15 } },
-              exit: { opacity: 0, y: -12, transition: { duration: 0.25 } },
-            }}
-          >
-            <Rise reduce={reduce}>
-              <p
-                className={
-                  slide.lang === "ar"
-                    ? "text-[1.9rem] font-semibold leading-tight text-[#F4F1EA] md:text-5xl"
-                    : "nk-display text-[1.65rem] !not-italic tracking-[0.08em] md:text-4xl"
-                }
+        {/* All slides share one grid cell: the block keeps the height of the tallest slide,
+            so the picture above never moves when the slide changes. */}
+        <div className="grid">
+          {SLIDES.map((sl, i) => {
+            const on = i === index;
+            const Title = i === 0 ? "h1" : "p";
+            return (
+              <motion.div
+                key={sl.id}
+                aria-hidden={!on}
+                inert={!on}
+                className={`[grid-area:1/1] ${on ? "" : "pointer-events-none"}`}
+                initial="hidden"
+                animate={on ? "show" : "hidden"}
+                variants={{
+                  hidden: { opacity: 0, transition: { duration: 0.25 } },
+                  show: { opacity: 1, transition: { staggerChildren: reduce ? 0 : 0.09, delayChildren: 0.15 } },
+                }}
               >
-                {slide.eyebrow}
-              </p>
-            </Rise>
-            <Rise reduce={reduce}>
-              <h1 dir="ltr" className="nk-display mt-1 whitespace-nowrap text-[clamp(1.7rem,8.6vw,2.6rem)] md:text-[clamp(2.8rem,4.3vw,4.4rem)]">{slide.title}</h1>
-            </Rise>
-            <Rise reduce={reduce}>
-              {/* 仲間 between two red rules (mobile; desktop keeps the floating vertical kanji) */}
-              <div aria-hidden className="mx-auto mt-2 flex max-w-[16rem] items-center gap-3 md:hidden">
-                <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[var(--blood)]" />
-                <span lang="ja" className="font-[family-name:var(--font-brush-jp)] text-2xl leading-none text-[var(--blood)] [text-shadow:0_0_14px_rgba(215,20,31,0.55)]">
-                  仲間
-                </span>
-                <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[var(--blood)]" />
-              </div>
-            </Rise>
-            <Rise reduce={reduce}>
-              <p className="mx-auto mt-3 max-w-[30ch] text-[1.05rem] leading-relaxed text-[#F4F1EA]/90 md:mx-0 md:max-w-[38ch] md:text-lg">
-                {slide.body}
-              </p>
-            </Rise>
-            <Rise reduce={reduce}>
-              <Link href={slide.cta.href} className={`btn-blood group mt-7 w-full max-w-[400px] md:w-auto ${slide.lang === "ar" ? "!text-base !tracking-normal" : ""}`}>
-                {slide.cta.label}
-                {slide.lang === "ar" ? (
-                  <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1" />
-                ) : (
-                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                {sl.eyebrow && (
+                  <Rise reduce={reduce}>
+                    <p className="nk-display text-[1.65rem] !not-italic tracking-[0.08em] md:text-4xl">{sl.eyebrow}</p>
+                  </Rise>
                 )}
-              </Link>
-            </Rise>
-          </motion.div>
-        </AnimatePresence>
+                <Rise reduce={reduce}>
+                  <Title className="nk-display mt-1 whitespace-nowrap text-[clamp(1.7rem,8.6vw,2.6rem)] md:text-[clamp(2.8rem,4.3vw,4.4rem)]">
+                    {sl.title}
+                  </Title>
+                </Rise>
+                <Rise reduce={reduce}>
+                  {/* 仲間 between two red rules (mobile; desktop keeps the floating vertical kanji) */}
+                  <div aria-hidden className="mx-auto mt-2 flex max-w-[16rem] items-center gap-3 md:hidden">
+                    <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[var(--blood)]" />
+                    <span lang="ja" className="font-[family-name:var(--font-brush-jp)] text-2xl leading-none text-[var(--blood)] [text-shadow:0_0_14px_rgba(215,20,31,0.55)]">
+                      仲間
+                    </span>
+                    <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[var(--blood)]" />
+                  </div>
+                </Rise>
+                <Rise reduce={reduce}>
+                  <p className="mx-auto mt-3 max-w-[32ch] text-[1.05rem] leading-relaxed text-[#F4F1EA]/90 md:mx-0 md:max-w-[38ch] md:text-lg">
+                    {sl.body}
+                  </p>
+                </Rise>
+                <Rise reduce={reduce}>
+                  <Link href={sl.cta.href} tabIndex={on ? undefined : -1} className="btn-blood group mt-7 w-full max-w-[400px] md:w-auto">
+                    {sl.cta.label}
+                    <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                  </Link>
+                </Rise>
+              </motion.div>
+            );
+          })}
+        </div>
 
         {/* dots */}
         <div className="mt-7 flex justify-center gap-2 md:justify-start" role="tablist" aria-label="Choose slide">

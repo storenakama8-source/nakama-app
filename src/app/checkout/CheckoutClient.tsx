@@ -14,6 +14,7 @@ import QtyStepper from "@/components/shared/QtyStepper";
 import { BUNDLE_RULE } from "@/lib/bundle";
 import { SHIPPING_FEE } from "@/lib/shipping";
 import { formatPrice } from "@/lib/format";
+import { accessoryRank } from "@/lib/accessories";
 import type { AccessoryProduct } from "@/lib/wordpress";
 
 export interface PrefillItem {
@@ -62,7 +63,10 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
   // 0-priced items (e.g. gift cards used for the bundle) are not sold on their own
   // and ones already in the cart (added from the catalogue) are shown with the cart lines instead
   const accs = useMemo(
-    () => allAccs.filter((a) => a.price > 0 && !items.some((i) => i.slug === a.slug)),
+    () =>
+      allAccs
+        .filter((a) => a.price > 0 && !items.some((i) => i.slug === a.slug))
+        .sort((a, b) => accessoryRank(a.slug) - accessoryRank(b.slug)),
     [allAccs, items],
   );
   const [accQty, setAccQty] = useState<Record<string, number>>({});
