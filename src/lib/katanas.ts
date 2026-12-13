@@ -67,7 +67,8 @@ export function toKatanaCard(p: WCProduct): KatanaCardItem {
     seriesName: series?.name,
     seriesSlug: series?.slug,
     characterSlug: character?.slug,
-    price: pricing(p).price,
+    // Sold-out items priced 0 in WooCommerce are shown as "0 DH" (owner request); they still can't be bought.
+    price: pricing(p).price ?? (isSoldOut(p) ? 0 : null),
     compareAt: pricing(p).compareAt,
     image: p.image?.sourceUrl ?? null,
     soldOut: isSoldOut(p),

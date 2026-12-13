@@ -48,6 +48,7 @@ export const SERIES: Series[] = [
       { slug: "luffy", label: "Luffy", fullName: "Monkey D. Luffy" },
       { slug: "ace", label: "Ace", fullName: "Portgas D. Ace" },
       { slug: "law", label: "Law", fullName: "Trafalgar D. Law" },
+      { slug: "shanks", label: "Shanks", fullName: "Akagami no Shanks" },
       { slug: "admirals", label: "Admirals", fullName: "Marine Admirals" },
     ],
   },
@@ -80,6 +81,7 @@ export const SERIES: Series[] = [
       { slug: "minato", label: "Minato", fullName: "Minato Namikaze" },
       { slug: "naruto-uzumaki", label: "Naruto", fullName: "Naruto Uzumaki" },
       { slug: "orochimaru", label: "Orochimaru", fullName: "Orochimaru" },
+      { slug: "boruto", label: "Boruto", fullName: "Boruto Uzumaki" },
     ],
   },
   {
@@ -92,6 +94,7 @@ export const SERIES: Series[] = [
     characters: [
       { slug: "ichigo", label: "Ichigo", fullName: "Ichigo Kurosaki" },
       { slug: "byakuya", label: "Byakuya", fullName: "Byakuya Kuchiki" },
+      { slug: "aizen", label: "Aizen", fullName: "Sōsuke Aizen" },
       { slug: "toshiro", label: "Toshiro", fullName: "Tōshirō Hitsugaya" },
       { slug: "renji", label: "Renji", fullName: "Abarai Renji" },
     ],

@@ -185,7 +185,7 @@ export default function ProductPageClient({
             <div aria-hidden className="mt-4 h-[2px] w-24 bg-gradient-to-r from-[var(--blood)] to-transparent" />
 
             <p className="mt-5 flex items-baseline gap-3">
-              {canBuy ? (
+              {product.price != null ? (
                 <>
                   <span className="text-4xl font-bold tracking-wide text-[#F4F1EA]">
                     {product.price}

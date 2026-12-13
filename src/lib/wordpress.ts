@@ -51,8 +51,19 @@ const DISPLAY_ORDER = [
   "shinobu-katana",
 ];
 
+/** Always shown at the end of their lists, in this order (owner request 2026-12-13). */
+const DISPLAY_LAST = [
+  "law-kikoku-katana",
+  "shanks-gryphon-katana",
+  "byakuya-senbonzakura-katana",
+  "aizen-katana",
+  "boruto-katana",
+];
+
 function sortForDisplay(products: WCProduct[]): WCProduct[] {
   const rank = (slug: string) => {
+    const last = DISPLAY_LAST.indexOf(slug);
+    if (last !== -1) return DISPLAY_ORDER.length + 1 + last;
     const i = DISPLAY_ORDER.indexOf(slug);
     return i === -1 ? DISPLAY_ORDER.length : i;
   };
