@@ -1,6 +1,7 @@
 import { formatPrice, stripHtml, type WCProduct } from "@/lib/wordpress";
 import { classifyProduct } from "@/data/series";
 import { accessoryRank } from "@/lib/accessories";
+import { PRICE_OVERRIDE } from "@/lib/price-override";
 import type { KatanaCardData } from "@/components/product/KatanaCard";
 
 const NON_KATANA = new Set(["accessories", "uncategorized", "mystery-box"]);
@@ -43,6 +44,8 @@ export function pricing(p: WCProduct): { price: number | null; compareAt: number
   const sale = toAmount(p.salePrice);
   const regular = toAmount(p.regularPrice);
   const active = sale ?? toAmount(p.price) ?? regular;
+  // Store-wide price override (see price-override.ts); unpriced items stay unpurchasable
+  if (active != null && PRICE_OVERRIDE != null) return { price: PRICE_OVERRIDE, compareAt: null };
   return { price: active, compareAt: sale && regular && regular > sale ? regular : null };
 }
 

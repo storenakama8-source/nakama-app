@@ -4,4 +4,4 @@
 :HL["/_next/static/css/d8b5fa9d77359530.css","style"]
 :HL["/_next/static/css/10066260bd215e70.css","style"]
 :HL["/images/redesign/land-fuji.webp","image",{"fetchPriority":"high"}]
-0:{"tree":{"name":"","param":null,"prefetchHints":16,"slots":{"children":{"name":"about","param":null,"prefetchHints":0,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":0,"slots":null}}}}},"staleTime":300,"buildId":"CE6rDp9fFwPYLlmeFGKpA"}
+0:{"tree":{"name":"","param":null,"prefetchHints":16,"slots":{"children":{"name":"about","param":null,"prefetchHints":0,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":0,"slots":null}}}}},"staleTime":300,"buildId":"N4xI3jWGud8-1KcH9qzLN"}

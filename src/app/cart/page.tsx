@@ -10,10 +10,11 @@ import PageHero from "@/components/shared/PageHero";
 import QtyStepper from "@/components/shared/QtyStepper";
 import { BUNDLE_RULE } from "@/lib/bundle";
 import { SHIPPING_FEE } from "@/lib/shipping";
+import { displayPrice } from "@/lib/price-override";
 
 export default function CartPage() {
   const { items, totalCount, updateQty, removeFromCart } = useCart();
-  const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const subtotal = items.reduce((sum, i) => sum + displayPrice(i.price) * i.qty, 0);
   const hasGift = BUNDLE_RULE.requires.every((s) => items.some((i) => i.slug === s));
 
   return (
@@ -67,10 +68,10 @@ export default function CartPage() {
                       {item.options?.length ? (
                         <p className="text-sm text-[#F4F1EA]/75">{packChoiceLabel(item.slug, item.options)}</p>
                       ) : null}
-                      <p className="text-sm text-white/50">{item.price} DH each</p>
+                      <p className="text-sm text-white/50">{displayPrice(item.price)} DH each</p>
                       <div className="mt-auto flex items-end justify-between gap-2 pt-3">
                         <QtyStepper size="sm" value={item.qty} onChange={(q) => updateQty(lineKey(item), q)} label={`Quantity of ${item.name}`} />
-                        <p className="text-lg font-bold text-[#F4F1EA]">{item.price * item.qty} DH</p>
+                        <p className="text-lg font-bold text-[#F4F1EA]">{displayPrice(item.price) * item.qty} DH</p>
                       </div>
                     </div>
                   </motion.li>

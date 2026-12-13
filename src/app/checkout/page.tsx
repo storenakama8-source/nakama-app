@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-type Search = { product?: string; qty?: string; black?: string; white?: string };
+type Search = { product?: string; qty?: string };
 
 const clamp = (v: string | undefined, min: number) => Math.max(min, Math.min(20, parseInt(v ?? "", 10) || 0));
 
@@ -23,12 +23,10 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
     if (price != null) prices[p.slug] = price;
   }
 
-  // Legacy deep links still used in ads / shared links:
-  //   /checkout?product=<slug>&qty=N   and   /checkout?black=N&white=N
+  // Deep links used in ads / shared links: /checkout?product=<slug>&qty=N
+  // (the old ?black=N&white=N Dragon links are retired)
   const wanted: { slug: string; qty: number }[] = [];
   if (sp.product) wanted.push({ slug: sp.product, qty: Math.max(1, clamp(sp.qty, 1)) });
-  if (sp.black) wanted.push({ slug: "black-dragon", qty: clamp(sp.black, 0) });
-  if (sp.white) wanted.push({ slug: "white-dragon", qty: clamp(sp.white, 0) });
 
   const prefill: PrefillItem[] = wanted
     .filter((w) => w.qty > 0)

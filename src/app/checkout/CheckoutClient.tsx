@@ -15,6 +15,7 @@ import { BUNDLE_RULE } from "@/lib/bundle";
 import { SHIPPING_FEE } from "@/lib/shipping";
 import { formatPrice } from "@/lib/format";
 import { accessoryRank } from "@/lib/accessories";
+import { displayPrice } from "@/lib/price-override";
 import type { AccessoryProduct } from "@/lib/wordpress";
 
 export interface PrefillItem {
@@ -29,7 +30,7 @@ interface Props {
   /** slug → current price in DH (server, from WooCommerce) */
   prices: Record<string, number>;
   accessories: AccessoryProduct[];
-  /** Items from legacy ?product= / ?black=&white= links */
+  /** Items from ?product= deep links */
   prefill: PrefillItem[];
 }
 
@@ -60,12 +61,12 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
 
   /* ── Accessories: server list, refreshed in the browser (Hostinger blocks some server→admin requests) ── */
   const [allAccs, setAccs] = useState<AccessoryProduct[]>(initialAccs);
-  // 0-priced items (e.g. gift cards used for the bundle) are not sold on their own
-  // and ones already in the cart (added from the catalogue) are shown with the cart lines instead
+  // Unpriced items (e.g. gift cards) are already left out of the list;
+  // ones already in the cart (added from the catalogue) are shown with the cart lines instead
   const accs = useMemo(
     () =>
       allAccs
-        .filter((a) => a.price > 0 && !items.some((i) => i.slug === a.slug))
+        .filter((a) => !items.some((i) => i.slug === a.slug))
         .sort((a, b) => accessoryRank(a.slug) - accessoryRank(b.slug)),
     [allAccs, items],
   );
@@ -88,13 +89,17 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
         const nodes: Node[] = d?.data?.products?.nodes ?? [];
         if (!nodes.length) return;
         setAccs(
-          nodes.map((n) => ({
-            databaseId: n.databaseId,
-            slug: n.slug,
-            name: n.name,
-            price: parseInt((formatPrice(n.price) ?? "").replace(/[^0-9]/g, ""), 10) || initialAccs.find((a) => a.slug === n.slug)?.price || 0,
-            image: n.image?.sourceUrl ?? null,
-          })),
+          nodes
+            .map((n) => ({ n, raw: parseInt((formatPrice(n.price) ?? "").replace(/[^0-9]/g, ""), 10) || 0 }))
+            // 0-priced items (e.g. gift cards used for the bundle) are not sold on their own
+            .filter(({ raw }) => raw > 0)
+            .map(({ n, raw }) => ({
+              databaseId: n.databaseId,
+              slug: n.slug,
+              name: n.name,
+              price: displayPrice(raw),
+              image: n.image?.sourceUrl ?? null,
+            })),
         );
       })
       .catch(() => {})
@@ -106,7 +111,7 @@ export default function CheckoutClient({ prices, accessories: initialAccs, prefi
   }, [initialAccs]);
 
   /* ── Totals (server prices win over prices stored in the cart) ── */
-  const lines = useMemo(() => items.map((i) => ({ ...i, unit: prices[i.slug] ?? i.price })), [items, prices]);
+  const lines = useMemo(() => items.map((i) => ({ ...i, unit: prices[i.slug] ?? displayPrice(i.price) })), [items, prices]);
   const katanaTotal = lines.reduce((s, l) => s + l.unit * l.qty, 0);
   const accTotal = accs.reduce((s, a) => s + a.price * (accQty[a.slug] ?? 0), 0);
   /* ── Promo code (WooCommerce coupon, checked by /api/coupon) ── */

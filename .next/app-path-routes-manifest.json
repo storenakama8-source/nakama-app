@@ -10,15 +10,14 @@
   "/icon.png/route": "/icon.png",
   "/page": "/",
   "/product/[slug]/page": "/product/[slug]",
-  "/about/page": "/about",
-  "/catalogue/page": "/catalogue",
   "/collections/[slug]/page": "/collections/[slug]",
   "/checkout/page": "/checkout",
-  "/collections/mystery-box/page": "/collections/mystery-box",
-  "/hero/page": "/hero",
-  "/privacy/page": "/privacy",
-  "/quality/page": "/quality",
+  "/catalogue/page": "/catalogue",
+  "/about/page": "/about",
   "/cart/page": "/cart",
   "/contact/page": "/contact",
-  "/thank-you/page": "/thank-you"
+  "/thank-you/page": "/thank-you",
+  "/privacy/page": "/privacy",
+  "/quality/page": "/quality",
+  "/collections/mystery-box/page": "/collections/mystery-box"
 }

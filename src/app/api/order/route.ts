@@ -4,6 +4,7 @@ import { resolveProducts } from "@/lib/wordpress";
 import { evaluateCoupon, type CouponLine } from "@/lib/coupons";
 import { BUNDLE_RULE, isSoldOut, pricing } from "@/lib/katanas";
 import { SHIPPING_FEE } from "@/lib/shipping";
+import { PRICE_OVERRIDE, isRetired } from "@/lib/price-override";
 import { isValidPackChoice, packChoiceLabel, sortPackChoice } from "@/lib/packs";
 import { sendOrderEmail, sendWhatsAppNotification, type OrderNotificationItem } from "@/lib/notifications";
 
@@ -18,6 +19,7 @@ function wcAuthHeader(): string {
 interface WcLineItem {
   product_id: number;
   quantity:   number;
+  subtotal?:  string;
   total?:     string;
   meta_data?: { key: string; value: string }[];
 }
@@ -95,6 +97,7 @@ export async function POST(req: NextRequest) {
     type Line = { slug: string; options?: string[]; quantity: number };
     const lines = new Map<string, Line>();
     for (const { slug, quantity, options } of parsed.data.items) {
+      if (isRetired(slug)) continue; // first-website Dragons, no longer sold
       if (!isValidPackChoice(slug, options)) {
         return NextResponse.json({ error: "Please choose your katanas for the pack." }, { status: 400 });
       }
@@ -117,6 +120,7 @@ export async function POST(req: NextRequest) {
     const notifItems: OrderNotificationItem[] = [];
     const couponLines: CouponLine[] = [];
     let total = 0;
+    let priced = false;
 
     for (const { slug, quantity, options } of lines.values()) {
       const p = products.get(slug);
@@ -131,6 +135,10 @@ export async function POST(req: NextRequest) {
         lineItems.push({
           product_id: p.databaseId,
           quantity,
+          // Price override: WooCommerce would otherwise bill its own (real) price
+          ...(PRICE_OVERRIDE != null && unit != null
+            ? { subtotal: (unit * quantity).toFixed(2), total: (unit * quantity).toFixed(2) }
+            : {}),
           ...(choice ? { meta_data: [{ key: "Katanas", value: choice }] } : {}),
         });
       }
@@ -139,6 +147,7 @@ export async function POST(req: NextRequest) {
       notifItems.push({ name: choice ? `${name} (${choice})` : name, quantity, unitPrice: unit });
       if (unit != null) {
         total += unit * quantity;
+        priced = true;
         couponLines.push({ productId: p?.databaseId ?? null, unit, quantity });
       }
     }
@@ -170,7 +179,7 @@ export async function POST(req: NextRequest) {
       if (wcOrder?.id) orderId = wcOrder.id;
     }
 
-    const grandTotal = total ? total - (coupon?.discount ?? 0) + shipping : null;
+    const grandTotal = priced ? Math.max(0, total - (coupon?.discount ?? 0)) + shipping : null;
     const notifData = { orderId, fullName, phone, city, address, items: notifItems, gift: giftName, shipping, total: grandTotal };
 
     Promise.all([sendOrderEmail(notifData), sendWhatsAppNotification(notifData)]).catch((e) =>

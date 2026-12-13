@@ -1,5 +1,6 @@
 import { fetchGraphQL } from "./graphql";
 import { GET_PRODUCTS, GET_PRODUCT_BY_SLUG } from "./queries/products";
+import { displayPrice } from "./price-override";
 
 /* ── Types ────────────────────────────────────────────────── */
 
@@ -150,6 +151,11 @@ export async function getProducts(): Promise<WCProduct[]> {
   }
 }
 
+/** Drops unpriced accessories (gift cards are not sold on their own), then applies the price override. */
+function withDisplayPrices(list: AccessoryProduct[]): AccessoryProduct[] {
+  return list.filter((a) => a.price > 0).map((a) => ({ ...a, price: displayPrice(a.price) }));
+}
+
 export async function getAccessoriesProducts(): Promise<AccessoryProduct[]> {
   try {
     const all = await getProducts();
@@ -158,16 +164,18 @@ export async function getAccessoriesProducts(): Promise<AccessoryProduct[]> {
         (c) => c.slug === "accessories" || c.name.toLowerCase() === "accessories"
       )
     );
-    if (!hits.length) return ACCESSORY_FALLBACK;
-    return hits.map((p) => ({
-      databaseId: p.databaseId,
-      slug:       p.slug,
-      name:       p.name,
-      price:      parseInt((formatPrice(p.price) ?? "0").replace(/[^0-9]/g, ""), 10) || 0,
-      image:      p.image?.sourceUrl ?? null,
-    }));
+    if (!hits.length) return withDisplayPrices(ACCESSORY_FALLBACK);
+    return withDisplayPrices(
+      hits.map((p) => ({
+        databaseId: p.databaseId,
+        slug:       p.slug,
+        name:       p.name,
+        price:      parseInt((formatPrice(p.price) ?? "0").replace(/[^0-9]/g, ""), 10) || 0,
+        image:      p.image?.sourceUrl ?? null,
+      })),
+    );
   } catch {
-    return ACCESSORY_FALLBACK;
+    return withDisplayPrices(ACCESSORY_FALLBACK);
   }
 }
 

@@ -152,12 +152,6 @@
       "namedRegex": "^/favicon\\.ico(?:/)?$"
     },
     {
-      "page": "/hero",
-      "regex": "^/hero(?:/)?$",
-      "routeKeys": {},
-      "namedRegex": "^/hero(?:/)?$"
-    },
-    {
       "page": "/icon.png",
       "regex": "^/icon\\.png(?:/)?$",
       "routeKeys": {},

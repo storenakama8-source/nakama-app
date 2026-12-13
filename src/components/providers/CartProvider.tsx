@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { isRetired } from "@/lib/price-override";
 
 export interface CartItem {
   slug: string;
@@ -40,7 +41,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) setItems(JSON.parse(saved));
+      // Carts saved on the first website can still hold the retired Dragon products
+      if (saved) setItems((JSON.parse(saved) as CartItem[]).filter((i) => i && !isRetired(i.slug)));
     } catch {}
     setHydrated(true);
   }, []);
