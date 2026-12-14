@@ -229,6 +229,16 @@
     letter-spacing: 0.01em;
   }
 
+  /* Japanese-style brush caps — "CHOOSE YOUR BLADE" */
+  .nk-blade {
+    font-family: var(--font-blade), var(--font-cinzel), serif;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    line-height: 1.15;
+    text-shadow: 0 0 18px rgba(215, 20, 31, 0.45), 0 2px 2px rgba(0, 0, 0, 0.85);
+  }
+
   /* Spaced small caps — "INSPIRED BY THE GREATEST ANIME UNIVERSES" */
   .nk-kicker {
     font-family: var(--font-inter), sans-serif;

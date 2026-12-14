@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- pre-sized transparent WebPs */
 import { AtSign } from "lucide-react";
 import { site } from "@/data/site";
+import TikTokIcon from "@/components/shared/TikTokIcon";
 
 const CREW = [
   { src: "/images/redesign/robe-sasuke.webp", alt: "Sasuke in a Nakama robe", cls: "hidden md:block md:-mr-10 md:mt-16 md:w-[22%]" },
@@ -28,15 +29,26 @@ export default function NakamaCrew() {
           In Japanese, <em className="nk-serif text-[1.15em] text-[#F4F1EA]">nakama</em> means comrades — the crew you would
           follow into any battle. Every katana we ship carries that bond, from our hands to yours, anywhere in Morocco.
         </p>
-        <a
-          href={site.instagram}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-7 inline-flex items-center gap-2 rounded-full border border-[var(--hairline)] px-6 py-3 text-[0.72rem] uppercase tracking-[0.24em] text-[#F4F1EA]/85 transition hover:border-[var(--blood)] hover:text-white"
-        >
-          <AtSign className="size-4 text-[var(--blood)]" />
-          Follow the crew
-        </a>
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <a
+            href={site.instagram}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline)] px-6 py-3 text-[0.72rem] uppercase tracking-[0.24em] text-[#F4F1EA]/85 transition hover:border-[var(--blood)] hover:text-white"
+          >
+            <AtSign className="size-4 text-[var(--blood)]" />
+            Follow the crew
+          </a>
+          <a
+            href={site.tiktok}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline)] px-6 py-3 text-[0.72rem] uppercase tracking-[0.24em] text-[#F4F1EA]/85 transition hover:border-[var(--blood)] hover:text-white"
+          >
+            <TikTokIcon className="size-4 text-[var(--blood)]" />
+            Watch on TikTok
+          </a>
+        </div>
       </div>
 
       <div className="mx-auto mt-10 flex max-w-5xl items-end justify-center px-2 md:mt-6">

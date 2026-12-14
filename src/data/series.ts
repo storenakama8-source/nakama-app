@@ -19,8 +19,10 @@ export interface Character {
 export interface Series {
   slug: string;
   name: string;
-  /** One line under the collection title */
+  /** One line used for the page meta description */
   tagline: string;
+  /** Iconic quote shown under the collection title (owner request 2026-12-14) */
+  quote: { text: string; author: string };
   /** Framed catalogue card (logo baked in) */
   card: { src: string; srcSm: string };
   /** Full-bleed collection banner (logo baked in, character on the right) */
@@ -40,6 +42,7 @@ export const SERIES: Series[] = [
     slug: "one-piece",
     name: "One Piece",
     tagline: "Legendary katanas inspired by the world of the Straw Hat Pirates.",
+    quote: { text: "Ore wa Monkey D. Luffy! Kaizoku ou ni, ore wa naru", author: "Monkey D. Luffy" },
     card: img("card-one-piece-zoro"),
     banner: { ...img("banner-one-piece"), src4k: "/images/redesign/banner-one-piece-4k.webp" },
     glow: "rgba(230, 80, 20, 0.45)",
@@ -56,6 +59,7 @@ export const SERIES: Series[] = [
     slug: "demon-slayer",
     name: "Demon Slayer",
     tagline: "Authentic katanas inspired by the Demon Slayer Corps.",
+    quote: { text: "Hinokami Kagura… Nichiun no Ryuu", author: "Kamado Tanjiro" },
     card: img("card-demon-slayer"),
     banner: img("banner-demon-slayer"),
     glow: "rgba(215, 20, 60, 0.45)",
@@ -72,6 +76,7 @@ export const SERIES: Series[] = [
     slug: "naruto",
     name: "Naruto",
     tagline: "Iconic katanas from the world of ninjas and legendary shinobi.",
+    quote: { text: "Kono sekai ni itami wo… SHINRA TENSEI", author: "Pain" },
     card: img("card-naruto"),
     banner: { ...img("banner-naruto"), src4k: "/images/redesign/banner-naruto-4k.webp" },
     glow: "rgba(240, 110, 20, 0.45)",
@@ -88,6 +93,7 @@ export const SERIES: Series[] = [
     slug: "bleach",
     name: "Bleach",
     tagline: "Wield the power of Soul Reapers with our Bleach-inspired katanas.",
+    quote: { text: "Bankai… Katen Kyokotsu Karamatsu Shinju", author: "Shunsui Kyōraku" },
     card: img("card-bleach"),
     banner: img("banner-bleach"),
     glow: "rgba(200, 30, 40, 0.4)",

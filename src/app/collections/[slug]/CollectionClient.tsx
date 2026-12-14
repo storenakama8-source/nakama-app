@@ -67,7 +67,12 @@ export default function CollectionClient({ seriesSlug, products }: { seriesSlug:
             {series.name} Collection
           </motion.h1>
           <div aria-hidden className="nk-rule mt-3" />
-          <p className="mx-auto mt-4 max-w-[44ch] text-[0.98rem] leading-relaxed text-[#F4F1EA]/80 md:text-lg">{series.tagline}</p>
+          <figure className="mx-auto mt-4 max-w-[44ch]">
+            <blockquote className="nk-serif text-[1.2rem] leading-snug text-[#F4F1EA]/90 md:text-2xl">
+              &ldquo;{series.quote.text}&rdquo;
+            </blockquote>
+            <figcaption className="nk-kicker mt-2">— {series.quote.author}</figcaption>
+          </figure>
           <div aria-hidden className="mx-auto mt-5 flex max-w-xs items-center gap-3">
             <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[var(--gold)]" />
             <span className="size-2 rotate-45 border border-[var(--gold)]" />

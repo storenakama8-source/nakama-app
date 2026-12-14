@@ -7,12 +7,14 @@ import PageHero from "@/components/shared/PageHero";
 import Field from "@/components/shared/Field";
 import TrustBar from "@/components/sections/TrustBar";
 import { site } from "@/data/site";
+import TikTokIcon from "@/components/shared/TikTokIcon";
 
 const EMAIL = "nakama.store.morocco@gmail.com";
 
 const CHANNELS = [
   { Icon: MessageCircle, title: "WhatsApp", sub: "Fastest reply", href: `https://wa.me/${site.whatsapp}`, accent: "#25D366" },
   { Icon: AtSign, title: "Instagram", sub: "@nakama_store_morocco", href: site.instagram, accent: "#E1306C" },
+  { Icon: TikTokIcon, title: "TikTok", sub: "@nakamasm", href: site.tiktok, accent: "#25F4EE" },
   { Icon: Mail, title: "Email", sub: EMAIL, href: `mailto:${EMAIL}`, accent: "var(--blood)" },
 ];
 

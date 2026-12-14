@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { AtSign, Mail } from "lucide-react";
 import { site } from "@/data/site";
+import TikTokIcon from "@/components/shared/TikTokIcon";
 import { SERIES } from "@/data/series";
 
 const PAGES = [
@@ -15,6 +16,7 @@ const PAGES = [
 
 const CONTACTS = [
   { icon: AtSign, label: "Instagram", href: site.instagram, external: true },
+  { icon: TikTokIcon, label: "TikTok", href: site.tiktok, external: true },
   { icon: Mail, label: "nakama.store.morocco@gmail.com", href: "mailto:nakama.store.morocco@gmail.com", external: false },
 ];
 

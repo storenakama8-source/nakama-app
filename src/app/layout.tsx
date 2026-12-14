@@ -51,6 +51,15 @@ const yuji = localFont({
   preload: false,
 });
 
+// Japanese-style Latin brush caps (Shojumaru) for the "Choose your blade" line.
+const shojumaru = localFont({
+  src: "./fonts/shojumaru-latin.woff2",
+  variable: "--font-blade",
+  display: "swap",
+  weight: "400",
+  preload: false,
+});
+
 export const metadata: Metadata = {
   title: "Nakama Store Morocco — Premium Anime Katanas",
   description:
@@ -74,7 +83,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       data-theme="black-dragon"
       suppressHydrationWarning
-      className={`${cinzel.variable} ${inter.variable} ${rakkas.variable} ${yuji.variable} ${cormorant.variable}`}
+      className={`${cinzel.variable} ${inter.variable} ${rakkas.variable} ${yuji.variable} ${cormorant.variable} ${shojumaru.variable}`}
     >
       <head>
         {/* Anti-flicker: set theme before first paint */}

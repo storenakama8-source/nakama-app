@@ -23,7 +23,8 @@ export default function SeriesGrid({ id = "series", as = "h2" }: { id?: string; 
         <BloodTitle
           as={as}
           title="Catalogue"
-          subtitle="Explore our katana collections"
+          subtitle="Choose your blade"
+          subtitleFont="blade"
           kicker="Inspired by the greatest anime universes"
         />
 

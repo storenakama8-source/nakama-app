@@ -9,6 +9,7 @@ import { ShoppingCart, Menu, X, Search, ChevronRight, AtSign, Mail } from "lucid
 import { useCart } from "@/components/providers/CartProvider";
 import { SERIES } from "@/data/series";
 import { site } from "@/data/site";
+import TikTokIcon from "@/components/shared/TikTokIcon";
 
 const NAV_LINKS = [
   { label: "Catalogue", href: "/catalogue" },
@@ -19,6 +20,7 @@ const NAV_LINKS = [
 
 const CONTACTS = [
   { icon: AtSign, label: "Instagram", href: site.instagram, external: true },
+  { icon: TikTokIcon, label: "TikTok", href: site.tiktok, external: true },
   { icon: Mail, label: "nakama.store.morocco@gmail.com", href: "mailto:nakama.store.morocco@gmail.com", external: false },
 ];
 
