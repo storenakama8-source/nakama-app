@@ -24,7 +24,6 @@ export default function SeriesGrid({ id = "series", as = "h2" }: { id?: string; 
           as={as}
           title="Catalogue"
           subtitle="Choose your blade"
-          subtitleFont="blade"
           kicker="Inspired by the greatest anime universes"
         />
 

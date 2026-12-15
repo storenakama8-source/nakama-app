@@ -35,7 +35,7 @@ export default async function MysteryBoxPage() {
           <h1 className="nk-display nk-reveal text-[1.75rem] sm:text-4xl md:text-6xl">Mystery Box</h1>
           <div aria-hidden className="nk-rule mt-3" />
           <p className="mx-auto mt-4 max-w-[44ch] text-[0.98rem] leading-relaxed text-[#F4F1EA]/80 md:text-lg">
-            Feeling lucky? A surprise katana from one of our anime universes.
+            You don&apos;t choose the blade. The blade chooses you.
           </p>
           <div aria-hidden className="mx-auto mt-5 flex max-w-xs items-center gap-3">
             <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[var(--gold)]" />

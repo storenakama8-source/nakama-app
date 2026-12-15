@@ -39,13 +39,20 @@ export function isSoldOut(p: WCProduct): boolean {
   return p.stockStatus === "OUT_OF_STOCK";
 }
 
+/** A katana that belongs to one of the anime series (not an accessory, box or gift card). */
+function isSeriesKatana(p: WCProduct): boolean {
+  return isKatana(p) && classifyProduct(categorySlugs(p)).series != null;
+}
+
 /** Active price (sale price wins), and the struck-through price when on sale. */
 export function pricing(p: WCProduct): { price: number | null; compareAt: number | null } {
   const sale = toAmount(p.salePrice);
   const regular = toAmount(p.regularPrice);
   const active = sale ?? toAmount(p.price) ?? regular;
-  // Store-wide price override (see price-override.ts); unpriced items stay unpurchasable
-  if (active != null && PRICE_OVERRIDE != null) return { price: PRICE_OVERRIDE, compareAt: null };
+  // Store-wide price override (see price-override.ts). Series katanas priced 0 in WooCommerce
+  // (Law, Aizen, Byakuya…) sell at the override too (owner request 2026-12-15); other unpriced
+  // items (gift cards, hidden products) stay unpurchasable.
+  if (PRICE_OVERRIDE != null && (active != null || isSeriesKatana(p))) return { price: PRICE_OVERRIDE, compareAt: null };
   return { price: active, compareAt: sale && regular && regular > sale ? regular : null };
 }
 

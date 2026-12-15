@@ -4,8 +4,6 @@ interface Props {
   title: string;
   /** Italic serif line under the rule — "Explore our katana collections" */
   subtitle?: string;
-  /** "blade" = Japanese-style brush caps instead of the italic serif ("Choose your blade") */
-  subtitleFont?: "serif" | "blade";
   /** Spaced caps line — "Inspired by the greatest anime universes" */
   kicker?: string;
   as?: "h1" | "h2";
@@ -19,7 +17,6 @@ export default function BloodTitle({
   title,
   subtitle,
   kicker,
-  subtitleFont = "serif",
   as: Tag = "h2",
   variant = "rule",
   className,
@@ -39,15 +36,7 @@ export default function BloodTitle({
       <Tag className="nk-display text-4xl md:text-6xl">{title}</Tag>
       <div aria-hidden className="nk-rule mt-3 md:mt-4" />
       {subtitle && (
-        <p
-          className={
-            subtitleFont === "blade"
-              ? "nk-blade mt-5 text-[1.45rem] text-[#F4F1EA] md:text-4xl"
-              : "nk-serif mt-4 text-[1.35rem] text-[#F4F1EA]/90 md:text-3xl"
-          }
-        >
-          {subtitle}
-        </p>
+        <p className="nk-serif mt-4 text-[1.35rem] text-[#F4F1EA]/90 md:text-3xl">{subtitle}</p>
       )}
       {kicker && <p className="nk-kicker mt-2">{kicker}</p>}
     </div>
